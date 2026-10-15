@@ -1,195 +1,67 @@
-# CV Generator
+# Générateur de CV
 
-Générateur de CV avec synchronisation bidirectionnelle entre JSON Resume, Markdown et PDF.
+Un JSON par positionnement, un PDF en une colonne, lisible par les ATS. Le rendu passe par HTML et WeasyPrint. Les titres de section et les mois viennent de `i18n/fr.json` ou `i18n/en.json`.
 
-## 🎯 Fonctionnalités
+Les données personnelles restent hors du dépôt : placez votre CV dans `data/cv.json` (dossier ignoré par git).
 
-- ✅ **JSON Resume** comme format de données standardisé
-- ✅ **Markdown** pour édition facile (compatible Nuxt Content)
-- ✅ **PDF professionnel** avec design moderne
-- ✅ **Synchronisation bidirectionnelle** JSON ↔ Markdown
-- ✅ **Compatible ATS** (Applicant Tracking Systems)
-- ✅ **Design responsive** adapté aux développeurs frontend/UI
+## Installation
 
-## 📁 Structure du projet
-
-```
-cv-generator/
-├── data/
-│   └── cv.json              # Source de vérité (JSON Resume)
-├── output/
-│   ├── cv.md               # Markdown éditable
-│   └── cv.pdf              # PDF final
-├── templates/
-│   └── cv.html             # Template HTML pour PDF
-├── styles/
-│   └── cv.css              # Styles du CV
-└── scripts/
-    ├── json-to-md.js       # Convertisseur JSON → Markdown
-    ├── md-to-json.js       # Convertisseur Markdown → JSON
-    └── generate-pdf.js     # Générateur PDF
-```
-
-## 🚀 Installation
-
-### 1. Installer les dépendances Node.js
+Node.js 18 ou plus, et WeasyPrint.
 
 ```bash
-cd /Users/jsperu/DEV/cv-generator
-npm install
-```
-
-### 2. Installer Weasyprint
-
-**macOS (avec Homebrew) :**
-```bash
-brew install weasyprint
-```
-
-**Ubuntu/Debian :**
-```bash
+# Debian / Ubuntu
 sudo apt install weasyprint
-```
 
-**Avec pip :**
-```bash
+# macOS
+brew install weasyprint
+
+# ou, avec pip
 pip install weasyprint
 ```
 
-## 📝 Utilisation
+`weasyprint` doit être dans le `PATH`. À défaut, le script essaie `python3 -m weasyprint`.
 
-### Workflow 1 : Éditer le JSON → Générer MD et PDF
-
-```bash
-# Générer le Markdown depuis le JSON
-npm run json:to-md
-
-# Éditer le Markdown si nécessaire
-# vim output/cv.md
-
-# Générer le PDF
-npm run pdf
-
-# Ou tout en une commande
-npm run build
-```
-
-### Workflow 2 : Éditer le Markdown → Synchroniser JSON et générer PDF
+## Usage
 
 ```bash
-# Éditer directement le Markdown
-vim output/cv.md
-
-# Mettre à jour le JSON depuis le Markdown
-npm run md:to-json
-
-# Générer le PDF
-npm run pdf
+npm run build -- --data examples/cv.example.json --lang fr --out output/cv-fr.pdf
+npm run build -- --data examples/cv.example.json --lang en --out output/cv-en.pdf
+npm run build -- --data data/cv.json --lang fr --out output/cv.pdf --accent '#059669'
 ```
 
-### Commandes disponibles
+`--lang` vaut `fr` ou `en`. `--accent` est optionnel (`#RRGGBB`). Sans lui, la couleur émeraude du CSS (`#059669`) est utilisée.
 
-| Commande | Description |
-|----------|-------------|
-| `npm run json:to-md` | Génère `output/cv.md` depuis `data/cv.json` |
-| `npm run md:to-json` | Met à jour `data/cv.json` depuis `output/cv.md` |
-| `npm run pdf` | Génère `output/cv.pdf` depuis `data/cv.json` |
-| `npm run build` | Génère MD + PDF en une commande |
-| `npm run watch` | Génère automatiquement le PDF à chaque modification du MD |
+## Variantes
 
-## 🎨 Personnalisation
+Une variante = un fichier JSON. Le template et le CSS ne changent pas.
 
-### Modifier le design
-
-Éditer le fichier `styles/cv.css` :
-
-```css
-/* Changer la couleur principale */
-.header {
-  border-bottom: 3px solid #10b981; /* Vert actuel */
-}
-
-/* Modifier la police */
-body {
-  font-family: 'Inter', sans-serif;
-}
-```
-
-### Modifier le template
-
-Éditer `templates/cv.html` pour changer la structure du CV.
-
-## 🔄 Synchronisation avec Nuxt Content
-
-Le Markdown généré est compatible Nuxt Content avec frontmatter YAML :
-
-```markdown
----
-title: "CV - Jean-Sébastien PERU"
-description: "Fort d'une expérience de 15 ans..."
-lastModified: "2025-12-26"
----
-
-# Jean-Sébastien PERU
-...
-```
-
-Pour l'utiliser dans Nuxt :
-
-1. Copier `output/cv.md` dans votre dossier `content/`
-2. Le fichier sera automatiquement parsé par Nuxt Content
-3. Accéder via `useAsyncData()` ou `queryContent()`
-
-## 🎯 Compatibilité ATS
-
-Le CV généré est optimisé pour les systèmes de tracking :
-
-- ✅ Structure HTML sémantique
-- ✅ Texte extractible (pas d'images de texte)
-- ✅ Compétences en texte ("Expert", "Avancé") au lieu de barres
-- ✅ Dates et périodes clairement formatées
-- ✅ Hiérarchie logique des sections
-
-## 🐛 Dépannage
-
-### Weasyprint ne génère pas le PDF
-
-Vérifier l'installation :
 ```bash
-weasyprint --version
+npm run build -- --data data/cv-frontend.json --lang fr --out output/cv-frontend.pdf
+npm run build -- --data data/cv-fullstack.json --lang en --out output/cv-fullstack-en.pdf
 ```
 
-### Les caractères spéciaux ne s'affichent pas
+`examples/cv.example.json` est un profil fictif, uniquement pour l'exemple et la CI.
 
-Vérifier l'encodage UTF-8 dans tous les fichiers.
+## Données
 
-### Le Markdown n'est pas compatible Nuxt Content
+Le format reprend JSON Resume pour `basics`, `work` (`name` = société), `education`, `certificates`, `languages` et `interests`.
 
-Vérifier que le frontmatter YAML est bien formaté (pas de guillemets manquants).
+Deux extensions locales sont exigées :
 
-## 📄 Format JSON Resume
+- `basics.tagline` : ligne sous le titre.
+- `skills.categories` : objet `nom de catégorie → [compétences]`, rendu `Catégorie : a, b, c`. `skills.expert` est optionnel et met en gras les libellés strictement identiques.
 
-Le projet utilise le standard [JSON Resume](https://jsonresume.org/) qui est :
+Le tableau `skills` du schéma JSON Resume n'est pas accepté. Les autres blocs du schéma (`projects`, `volunteer`, `awards`…) sont ignorés s'ils sont présents.
 
-- ✅ Open source et standardisé
-- ✅ Compatible avec de nombreux outils
-- ✅ Facilement partageable
-- ✅ Structuré et lisible
+Les dates de postes et de formation sont `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. Une date de fin vide devient « Présent » ou « Present ».
 
-## 🤝 Contribution
+## Fichiers
 
-Ce projet est personnel mais vous pouvez l'adapter à vos besoins.
-
-## 📝 Licence
-
-MIT
-
-## 🔗 Liens utiles
-
-- [JSON Resume](https://jsonresume.org/)
-- [Weasyprint Documentation](https://weasyprint.org/)
-- [Nuxt Content](https://content.nuxtjs.org/)
-
----
-
-**Dernière mise à jour** : 2025-01-23
+| Chemin | Rôle |
+|---|---|
+| `src/render.js` | `render(data, lang)` → HTML |
+| `src/validate.js` | contrôle du JSON |
+| `scripts/build.js` | CLI |
+| `templates/cv.html` | squelette une colonne |
+| `styles/cv.css` | mise en page ATS, accent émeraude |
+| `i18n/fr.json`, `i18n/en.json` | titres et mois |

@@ -1,0 +1,83 @@
+{
+  "basics": {
+    "name": "Alex Fictive",
+    "label": "Example Engineer",
+    "tagline": "Fictional profile — not a real person",
+    "email": "alex.fictive@example.com",
+    "phone": "+00 000 000 0000",
+    "url": "https://example.com",
+    "summary": "This CV is invented for the generator. None of the companies, dates or skills describe a real candidate.",
+    "location": {
+      "postalCode": "00000",
+      "city": "Example City",
+      "region": "Example Region",
+      "countryCode": "XX"
+    },
+    "profiles": [
+      {
+        "network": "LinkedIn",
+        "username": "alex-fictive",
+        "url": "https://www.linkedin.com/in/example"
+      }
+    ]
+  },
+  "skills": {
+    "expert": ["Sample Skill"],
+    "categories": {
+      "Tools": ["Sample Skill", "Placeholder Tool"],
+      "Methods": ["Example Method", "Fictional Practice"]
+    }
+  },
+  "work": [
+    {
+      "position": "Example Role",
+      "name": "Fictional GmbH",
+      "location": "Example City",
+      "startDate": "2022-03",
+      "endDate": "",
+      "summary": "A made-up assignment used to check reading order.",
+      "highlights": [
+        "First fictional bullet for Fictional GmbH",
+        "Second fictional bullet for Fictional GmbH"
+      ]
+    },
+    {
+      "position": "Earlier Role",
+      "name": "Sample Ltd",
+      "location": "Other City",
+      "startDate": "2018-01",
+      "endDate": "2022-02",
+      "summary": "Another made-up assignment, kept separate from the first.",
+      "highlights": [
+        "Only bullet for Sample Ltd"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "studyType": "Fictional degree",
+      "area": "Example Studies",
+      "institution": "University of Example",
+      "startDate": "2014-09",
+      "endDate": "2017-06",
+      "courses": ["Invented course"]
+    }
+  ],
+  "certificates": [
+    {
+      "name": "Fictional certificate",
+      "issuer": "Example Institute",
+      "date": "2019"
+    }
+  ],
+  "languages": [
+    { "language": "Example language", "fluency": "Native" },
+    { "language": "Other example", "fluency": "Basic" }
+  ],
+  "interests": [
+    {
+      "name": "Fictional hobby",
+      "keywords": ["Sample", "Not real"]
+    }
+  ]
+}

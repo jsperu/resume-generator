@@ -1,33 +1,19 @@
 /* ============================================
-   CV Minimaliste - Palette de couleurs
+   CV — une colonne, accent émeraude
+   Polices standard, lisibles hors ligne
    ============================================ */
 
 :root {
-  /* Couleur d'accent - Modifier ici pour tester d'autres variantes */
-  /* Bleu: #2563eb | Indigo: #4f46e5 | Emeraude: #059669 | Slate: #475569 */
   --accent: #059669;
-  --accent-light: #3b82f6;
-  --accent-dark: #1d4ed8;
 
-  /* Palette de texte */
   --color-text: #1a1a1a;
   --color-text-secondary: #374151;
   --color-text-muted: #6b7280;
   --color-text-light: #9ca3af;
 
-  /* Fonds */
   --color-bg: #ffffff;
   --color-bg-subtle: #f9fafb;
-  --color-bg-muted: #f3f4f6;
-
-  /* Bordures */
-  --color-border: #e5e7eb;
-  --color-border-light: #f3f4f6;
 }
-
-/* ============================================
-   Reset et Base
-   ============================================ */
 
 * {
   margin: 0;
@@ -56,7 +42,7 @@ body {
 }
 
 /* ============================================
-   En-tete compact et moderne
+   En-tête, une colonne
    ============================================ */
 
 .header {
@@ -64,10 +50,6 @@ body {
   padding-bottom: 0.8rem;
   margin-bottom: 1rem;
   border-bottom: 2px solid var(--accent);
-}
-
-.header-left {
-  flex: 1;
 }
 
 .name {
@@ -98,26 +80,10 @@ body {
   line-height: 1.4;
 }
 
-.header-right {
-  text-align: right;
-  padding-left: 1.5rem;
-}
-
-.contact-info p {
-  margin: 0.2rem 0;
-  font-size: 8.5pt;
-  color: var(--color-text-secondary);
-  line-height: 1.4;
-}
-
 .contact-info a {
   color: var(--accent);
   text-decoration: none;
   font-weight: 500;
-}
-
-.contact-info a:hover {
-  text-decoration: underline;
 }
 
 /* ============================================
@@ -161,7 +127,7 @@ body {
 }
 
 /* ============================================
-   Section Competences - Layout par categorie
+   Compétences : une catégorie par ligne
    ============================================ */
 
 .skills-section {
@@ -180,7 +146,6 @@ body {
   color: var(--color-text);
 }
 
-/* Grille des categories */
 .skills-categories {
   display: block;
 }
@@ -199,10 +164,6 @@ body {
   margin-bottom: 0.3rem;
 }
 
-.skill-category-items {
-  display: inline;
-}
-
 .skill-tag {
   font-size: 8pt;
   color: var(--color-text-muted);
@@ -216,54 +177,12 @@ body {
   color: var(--color-text);
 }
 
-/* Ancien layout grille (fallback) */
-.skills-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.35rem 0.5rem;
-}
-
-.skill-group {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  padding: 0.25rem 0.5rem;
-  background: white;
-  border-radius: 3px;
-  border-left: 2px solid var(--accent);
-  page-break-inside: avoid;
-}
-
-.skill-name {
-  font-size: 8pt;
-  font-weight: 600;
-  color: var(--color-text);
-  line-height: 1.2;
-  flex: 1;
-}
-
-.skill-level {
-  font-size: 6.5pt;
-  font-weight: 600;
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.skill-keywords {
-  display: none;
-}
-
 /* ============================================
-   Experience professionnelle
+   Expérience professionnelle
    ============================================ */
 
 .experience-item {
   margin-bottom: 1rem;
-  /* Permettre la coupure d'une expérience sur plusieurs pages */
-  /* page-break-inside: avoid; */
 }
 
 .job-title {
@@ -273,10 +192,9 @@ body {
   color: var(--color-text);
   margin-bottom: 0.2rem;
   line-height: 1.25;
-  page-break-after: avoid; /* Empêcher le titre d'être séparé de son contenu */
+  page-break-after: avoid;
 }
 
-/* S'assurer que le header de l'expérience reste groupé */
 .job-meta,
 .job-period {
   page-break-after: avoid;
@@ -292,11 +210,6 @@ body {
 .company {
   font-weight: 600;
   color: var(--color-text-secondary);
-}
-
-.separator {
-  color: var(--accent);
-  margin: 0 0.35rem;
 }
 
 .job-period {
@@ -448,7 +361,7 @@ body {
 }
 
 /* ============================================
-   Centres d'interet
+   Centres d'intérêt
    ============================================ */
 
 .interest-item {
@@ -469,22 +382,10 @@ body {
   line-height: 1.4;
 }
 
-/* ============================================
-   Liens
-   ============================================ */
-
 a {
   color: var(--accent);
   text-decoration: none;
 }
-
-a:hover {
-  text-decoration: underline;
-}
-
-/* ============================================
-   Impression
-   ============================================ */
 
 @media print {
   body {

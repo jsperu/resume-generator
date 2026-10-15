@@ -1,0 +1,13 @@
+{
+  "lang": "en",
+  "present": "Present",
+  "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  "sections": {
+    "skills": "Skills",
+    "experience": "Professional experience",
+    "education": "Education",
+    "certificates": "Certificates",
+    "languages": "Languages",
+    "interests": "Interests"
+  }
+}

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{html_lang}}">
 <head>
   <meta charset="UTF-8">
   <title>{{name}} - CV</title>
-  <link rel="stylesheet" href="../styles/cv.css">
+  <link rel="stylesheet" href="{{css_href}}">
+  {{accent_style}}
 </head>
 <body>
   <div class="container">
-    <!-- En-tête -->
     <header class="header">
       <h1 class="name">{{name}}</h1>
       <p class="title">{{label}}</p>
@@ -19,31 +19,25 @@
       <p>{{summary}}</p>
     </div>
 
-    <!-- Compétences clés par catégorie -->
     <section class="section skills-section">
-      <h2 class="section-title">Compétences</h2>
+      <h2 class="section-title">{{section_skills}}</h2>
       SKILLS_PLACEHOLDER
     </section>
 
-    <!-- Expérience professionnelle -->
     <section class="section">
-      <h2 class="section-title">Expérience professionnelle</h2>
+      <h2 class="section-title">{{section_experience}}</h2>
       WORK_PLACEHOLDER
     </section>
 
-    <!-- Formation -->
     <section class="section">
-      <h2 class="section-title">Formation</h2>
+      <h2 class="section-title">{{section_education}}</h2>
       EDUCATION_PLACEHOLDER
     </section>
 
-    <!-- Certifications -->
     CERTIFICATES_SECTION_PLACEHOLDER
 
-    <!-- Langues -->
     LANGUAGES_SECTION_PLACEHOLDER
 
-    <!-- Centres d'intérêt -->
     INTERESTS_SECTION_PLACEHOLDER
   </div>
 </body>

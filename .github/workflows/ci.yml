@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Installer WeasyPrint et pdftotext
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip python3-venv libpango-1.0-0 libpangoft2-1.0-0 poppler-utils fonts-liberation
+          sudo apt-get install -y libharfbuzz-subset0 || true
+          python3 -m venv /tmp/weasy
+          /tmp/weasy/bin/pip install -q weasyprint
+          echo "/tmp/weasy/bin" >> "$GITHUB_PATH"
+
+      - name: CV exemple en français
+        run: node scripts/build.js --data examples/cv.example.json --lang fr --out /tmp/cv-fr.pdf
+
+      - name: CV exemple en anglais
+        run: node scripts/build.js --data examples/cv.example.json --lang en --out /tmp/cv-en.pdf
+
+      - name: Ordre de lecture
+        run: |
+          node scripts/check-reading-order.js --data examples/cv.example.json --pdf /tmp/cv-fr.pdf --expect "Présent" --expect "COMPÉTENCES"
+          node scripts/check-reading-order.js --data examples/cv.example.json --pdf /tmp/cv-en.pdf --expect "Present" --expect "SKILLS"

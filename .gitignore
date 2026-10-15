@@ -1,10 +1,11 @@
-# Dependencies
+# Dépendances
 node_modules/
 package-lock.json
 yarn.lock
 
-# Output files (optionnel - à commenter si tu veux versionner le PDF)
-output/cv-temp.html
+# Données personnelles et PDF générés
+data/
+output/
 
 # macOS
 .DS_Store
@@ -21,10 +22,6 @@ output/cv-temp.html
 # Logs
 *.log
 npm-debug.log*
-
-# PDF générés
-output/*.pdf
-*.pdf
 
 # Secrets
 .env
