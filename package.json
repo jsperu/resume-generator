@@ -1,9 +1,28 @@
 {
-  "name": "resume-generator",
+  "name": "cv-generator",
   "version": "1.0.0",
-  "private": true,
-  "description": "CV JSON Resume vers PDF WeasyPrint, en une colonne lisible par les ATS.",
+  "description": "Générateur de CV avec synchronisation JSON Resume ↔ Markdown → PDF",
+  "main": "index.js",
   "scripts": {
-    "build:simple": "node scripts/generate-pdf.js"
+    "json:to-md": "node scripts/json-to-md.js",
+    "md:to-json": "node scripts/md-to-json.js",
+    "pdf": "node scripts/generate-pdf.js",
+    "build": "npm run json:to-md && npm run pdf",
+    "build:simple": "node scripts/json-to-md.js --simple && node scripts/generate-pdf.js --simple",
+    "watch": "nodemon --watch output/cv.md --exec npm run pdf",
+    "preview": "node scripts/generate-preview.js",
+    "apply-color": "node scripts/apply-color.js",
+    "color-picker": "open color-picker.html"
+  },
+  "keywords": ["cv", "resume", "pdf", "markdown", "json-resume"],
+  "author": "Jean-Sébastien PERU",
+  "license": "MIT",
+  "dependencies": {
+    "gray-matter": "^4.0.3",
+    "marked": "^11.1.1",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
   }
 }
