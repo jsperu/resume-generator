@@ -1,108 +1,81 @@
 #!/usr/bin/env node
-/**
- * JSON Resume (data/cv.json) -> HTML (templates/cv.html) -> PDF (WeasyPrint).
- * Le HTML est une seule colonne : l'ordre du DOM est l'ordre de lecture des ATS.
- */
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { execSync } = require('child_process');
 
-const root = path.join(__dirname, '..');
-const cvData = JSON.parse(fs.readFileSync(path.join(root, 'data', 'cv.json'), 'utf8'));
-let html = fs.readFileSync(path.join(root, 'templates', 'cv.html'), 'utf8');
+// Charger le JSON Resume
+const cvData = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '../data/cv.json'), 'utf8')
+);
 
-const MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+// Fonction pour formater les dates
+function formatDate(dateStr) {
+  if (!dateStr || dateStr === '') return 'Présent';
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  // Parser YYYY-MM format
+  const match = dateStr.match(/^(\d{4})-(\d{2})$/);
+  if (match) {
+    const year = match[1];
+    const monthNum = parseInt(match[2], 10) - 1;
+    const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+    return `${months[monthNum]} ${year}`;
+  }
+
+  // Fallback pour dates complètes
+  const date = new Date(dateStr);
+  if (!isNaN(date.getTime())) {
+    const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+    return `${months[date.getMonth()]} ${date.getFullYear()}`;
+  }
+
+  return dateStr;
 }
 
-function formatMonth(date) {
-  if (!date) return '';
-  const [year, month] = String(date).split('-');
-  if (!month) return year;
-  const index = Number.parseInt(month, 10) - 1;
-  const label = MONTHS[index] || month;
-  return `${label} ${year}`;
+function formatPeriod(start, end) {
+  return `${formatDate(start)} - ${formatDate(end)}`;
 }
 
-function formatPeriod(startDate, endDate) {
-  const start = formatMonth(startDate);
-  const ongoing = !endDate || /^(present|présent)$/i.test(String(endDate));
-  const end = ongoing ? 'Présent' : formatMonth(endDate);
-  return `${start} - ${end}`;
+function escapeHtml(text) {
+  if (!text) return '';
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return String(text).replace(/[&<>"']/g, m => map[m]);
 }
 
-function formatLocation(location) {
-  if (!location) return '';
-  if (typeof location === 'string') return location;
-  return [location.postalCode, location.city].filter(Boolean).join(' ');
-}
+// Lire le template HTML
+const templatePath = path.join(__dirname, '../templates/cv.html');
+let html = fs.readFileSync(templatePath, 'utf8');
 
-function displayUrl(url) {
-  return String(url ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '');
-}
+// Remplacer les variables simples
+html = html.replace(/{{name}}/g, escapeHtml(cvData.basics.name));
+html = html.replace(/{{label}}/g, escapeHtml(cvData.basics.label));
+html = html.replace(/{{tagline}}/g, escapeHtml(cvData.basics.tagline));
+html = html.replace(/{{summary}}/g, escapeHtml(cvData.basics.summary));
+html = html.replace(/{{location}}/g, escapeHtml(`${cvData.basics.location.postalCode} ${cvData.basics.location.city}`));
+html = html.replace(/{{phone}}/g, escapeHtml(cvData.basics.phone));
+html = html.replace(/{{email}}/g, escapeHtml(cvData.basics.email));
+html = html.replace(/{{url}}/g, escapeHtml(cvData.basics.url));
+html = html.replace(/{{url_display}}/g, escapeHtml(cvData.basics.url.replace('https://', '')));
 
-function replaceToken(source, token, value) {
-  return source.split(token).join(value);
-}
-
-const basics = cvData.basics || {};
-const phone = basics.phone || '';
-if (!phone.trim()) {
-  console.error('Le numéro de téléphone est absent de data/cv.json.');
-  process.exit(1);
-}
-
-html = replaceToken(html, '{{name}}', escapeHtml(basics.name));
-html = replaceToken(html, '{{label}}', escapeHtml(basics.label));
-html = replaceToken(html, '{{tagline}}', escapeHtml(basics.tagline));
-html = replaceToken(html, '{{summary}}', escapeHtml(basics.summary));
-html = replaceToken(html, '{{location}}', escapeHtml(formatLocation(basics.location)));
-html = replaceToken(html, '{{phone}}', escapeHtml(phone));
-html = replaceToken(html, '{{email}}', escapeHtml(basics.email));
-html = replaceToken(html, '{{url}}', escapeHtml(basics.url));
-html = replaceToken(html, '{{url_display}}', escapeHtml(displayUrl(basics.url)));
-
+// Generer les profils
 let profilesHtml = '';
-if (basics.profiles && basics.profiles.length > 0) {
-  profilesHtml = basics.profiles.map(profile =>
-    ` | <a href="${escapeHtml(profile.url)}">${escapeHtml(profile.network)} : ${escapeHtml(String(profile.url).replace(/^https?:\/\//, ''))}</a>`
+if (cvData.basics.profiles && cvData.basics.profiles.length > 0) {
+  profilesHtml = cvData.basics.profiles.map(profile =>
+    ` | <a href="${escapeHtml(profile.url)}">${escapeHtml(profile.network)} : ${escapeHtml(profile.url.replace(/^https?:\/\//, ''))}</a>`
   ).join('');
 }
-html = replaceToken(html, 'PROFILES_PLACEHOLDER', profilesHtml);
+html = html.replace('PROFILES_PLACEHOLDER', profilesHtml);
 
-const expertSkills = (cvData.skills && cvData.skills.expert) || [];
-
-let skillsHtml = '';
-if (cvData.skills && cvData.skills.categories) {
-  skillsHtml = `
-    <section class="section">
-      <h2 class="section-title">COMPÉTENCES</h2>
-      <div class="skills-categories">`;
-
-  Object.entries(cvData.skills.categories).forEach(([categoryName, skills]) => {
-    skillsHtml += `
-        <p class="skill-category"><span class="skill-category-title">${escapeHtml(categoryName)} :</span> ${skills.map(skill => {
-      const isExpert = expertSkills.includes(skill);
-      return `<span class="skill-tag${isExpert ? ' expert' : ''}">${escapeHtml(skill)}</span>`;
-    }).join(', ')}</p>`;
-  });
-
-  skillsHtml += `
-      </div>
-    </section>`;
-}
-html = replaceToken(html, 'SKILLS_PLACEHOLDER', skillsHtml);
-
-let experienceHtml = '';
+// Generer les experiences
+let workHtml = '';
 if (cvData.work && cvData.work.length > 0) {
-  const jobs = cvData.work.map(job => {
+  workHtml = cvData.work.map(job => {
     let jobHtml = `
       <article class="experience-item">
         <h3 class="job-title">${escapeHtml(job.position)}</h3>
@@ -113,55 +86,75 @@ if (cvData.work && cvData.work.length > 0) {
     }
 
     if (job.highlights && job.highlights.length > 0) {
-      jobHtml += `\n        <ul class="highlights">`;
-      job.highlights.forEach(item => {
-        jobHtml += `\n          <li>${escapeHtml(item)}</li>`;
+      jobHtml += '\n        <ul class="highlights">';
+      job.highlights.forEach(highlight => {
+        jobHtml += `\n          <li>${escapeHtml(highlight)}</li>`;
       });
-      jobHtml += `\n        </ul>`;
+      jobHtml += '\n        </ul>';
     }
 
-    jobHtml += `\n      </article>`;
+    jobHtml += '\n      </article>';
     return jobHtml;
   }).join('\n');
-
-  experienceHtml = `
-    <section class="section">
-      <h2 class="section-title">EXPÉRIENCE PROFESSIONNELLE</h2>
-      ${jobs}
-    </section>`;
 }
-html = replaceToken(html, 'EXPERIENCE_PLACEHOLDER', experienceHtml);
+html = html.replace('WORK_PLACEHOLDER', workHtml);
 
+// Generer la formation
 let educationHtml = '';
 if (cvData.education && cvData.education.length > 0) {
-  const items = cvData.education.map(edu => {
-    const degree = [edu.studyType, edu.area].filter(Boolean).join(' - ');
-    let block = `
+  educationHtml = cvData.education.map(edu => {
+    let eduHtml = `
       <article class="education-item">
-        <h3 class="degree">${escapeHtml(degree)}</h3>
-        <p class="institution">${escapeHtml(edu.institution)}</p>
-        <p class="edu-period">${formatPeriod(edu.startDate, edu.endDate)}</p>`;
+        <h3 class="degree">${escapeHtml(edu.studyType)}${edu.area ? ' - ' + escapeHtml(edu.area) : ''}</h3>
+        <div class="school">${escapeHtml(edu.institution)}</div>`;
 
-    if (edu.courses && edu.courses.length > 0) {
-      block += `\n        <ul class="courses">`;
-      edu.courses.forEach(course => {
-        block += `\n          <li>${escapeHtml(course)}</li>`;
-      });
-      block += `\n        </ul>`;
+    if (edu.startDate || edu.endDate) {
+      eduHtml += `\n        <div class="education-period">${formatPeriod(edu.startDate, edu.endDate)}</div>`;
     }
 
-    block += `\n      </article>`;
-    return block;
+    if (edu.courses && edu.courses.length > 0) {
+      eduHtml += '\n        <ul class="courses">';
+      edu.courses.forEach(course => {
+        eduHtml += `\n          <li>${escapeHtml(course)}</li>`;
+      });
+      eduHtml += '\n        </ul>';
+    }
+
+    eduHtml += '\n      </article>';
+    return eduHtml;
   }).join('\n');
-
-  educationHtml = `
-    <section class="section">
-      <h2 class="section-title">FORMATION</h2>
-      ${items}
-    </section>`;
 }
-html = replaceToken(html, 'EDUCATION_PLACEHOLDER', educationHtml);
+html = html.replace('EDUCATION_PLACEHOLDER', educationHtml);
 
+// Generer les competences - Nouveau layout par categorie
+let skillsHtml = '';
+if (cvData.skills && cvData.skills.categories) {
+  const expertSkills = cvData.skills.expert || [];
+
+  skillsHtml = '<div class="skills-categories">';
+
+  Object.entries(cvData.skills.categories).forEach(([categoryName, skills]) => {
+    skillsHtml += `
+        <p class="skill-category"><span class="skill-category-title">${escapeHtml(categoryName)} :</span> ${skills.map(skill => {
+      const isExpert = expertSkills.includes(skill);
+      return `<span class="skill-tag${isExpert ? ' expert' : ''}">${escapeHtml(skill)}</span>`;
+    }).join(', ')}</p>`;
+  });
+
+  skillsHtml += '\n      </div>';
+} else if (cvData.skills && Array.isArray(cvData.skills)) {
+  // Fallback pour l'ancien format (array)
+  skillsHtml = cvData.skills.map(skill => {
+    return `
+        <div class="skill-group">
+          <span class="skill-name">${escapeHtml(skill.name)}</span>
+          <span class="skill-level">${escapeHtml(skill.level)}</span>
+        </div>`;
+  }).join('\n');
+}
+html = html.replace('SKILLS_PLACEHOLDER', skillsHtml);
+
+// Generer les certifications
 let certificatesHtml = '';
 if (cvData.certificates && cvData.certificates.length > 0) {
   const certsContent = cvData.certificates.map(cert => `
@@ -171,12 +164,13 @@ if (cvData.certificates && cvData.certificates.length > 0) {
 
   certificatesHtml = `
     <section class="section">
-      <h2 class="section-title">CERTIFICATIONS</h2>
+      <h2 class="section-title">Certifications</h2>
       ${certsContent}
     </section>`;
 }
-html = replaceToken(html, 'CERTIFICATES_PLACEHOLDER', certificatesHtml);
+html = html.replace('CERTIFICATES_SECTION_PLACEHOLDER', certificatesHtml);
 
+// Generer les langues
 let languagesHtml = '';
 if (cvData.languages && cvData.languages.length > 0) {
   const langsContent = cvData.languages.map(lang => `
@@ -184,52 +178,84 @@ if (cvData.languages && cvData.languages.length > 0) {
 
   languagesHtml = `
     <section class="section">
-      <h2 class="section-title">LANGUES</h2>
+      <h2 class="section-title">Langues</h2>
       ${langsContent}
     </section>`;
 }
-html = replaceToken(html, 'LANGUAGES_PLACEHOLDER', languagesHtml);
+html = html.replace('LANGUAGES_SECTION_PLACEHOLDER', languagesHtml);
 
+// Generer les centres d'interet
 let interestsHtml = '';
 if (cvData.interests && cvData.interests.length > 0) {
-  const items = cvData.interests.map(interest => `
+  const interestsContent = cvData.interests.map(interest => {
+    const keywords = interest.keywords ? interest.keywords.join(' • ') : '';
+    return `
       <div class="interest-item">
-        <h3 class="interest-name">${escapeHtml(interest.name)}</h3>
-        <p class="interest-keywords">${(interest.keywords || []).map(keyword => escapeHtml(keyword)).join(' • ')}</p>
-      </div>`).join('\n');
+        <div class="interest-name">${escapeHtml(interest.name)}</div>
+        ${keywords ? `<div class="interest-keywords">${escapeHtml(keywords)}</div>` : ''}
+      </div>`;
+  }).join('\n');
 
   interestsHtml = `
     <section class="section">
-      <h2 class="section-title">CENTRES D'INTÉRÊT</h2>
-      ${items}
+      <h2 class="section-title">Centres d'intérêt</h2>
+      ${interestsContent}
     </section>`;
 }
-html = replaceToken(html, 'INTERESTS_PLACEHOLDER', interestsHtml);
+html = html.replace('INTERESTS_SECTION_PLACEHOLDER', interestsHtml);
 
-const outputDir = path.join(root, 'output');
-fs.mkdirSync(outputDir, { recursive: true });
-const htmlPath = path.join(outputDir, 'cv.html');
-const pdfPath = path.join(outputDir, 'cv.pdf');
-fs.writeFileSync(htmlPath, html);
+// Creer le dossier output s'il n'existe pas
+const outputDir = path.join(__dirname, '../output');
+if (!fs.existsSync(outputDir)) {
+  fs.mkdirSync(outputDir, { recursive: true });
+}
 
-function runWeasyPrint() {
-  const attempts = [
-    { cmd: 'weasyprint', args: [htmlPath, pdfPath] },
-    { cmd: 'python3', args: ['-m', 'weasyprint', htmlPath, pdfPath] },
-  ];
+// Creer un fichier HTML temporaire
+const tempHtmlPath = path.join(__dirname, '../output/cv-temp.html');
+fs.writeFileSync(tempHtmlPath, html, 'utf8');
 
-  for (const attempt of attempts) {
-    const result = spawnSync(attempt.cmd, attempt.args, { encoding: 'utf8' });
-    if (result.error && result.error.code === 'ENOENT') continue;
-    if (result.status === 0) return;
-    const detail = [result.stdout, result.stderr].filter(Boolean).join('\n');
-    console.error(detail || `${attempt.cmd} a échoué (code ${result.status}).`);
-    process.exit(result.status || 1);
-  }
+console.log('📝 HTML généré : output/cv-temp.html');
 
-  console.error('weasyprint est introuvable. Installez WeasyPrint puis relancez npm run build:simple.');
+// Verifier si Weasyprint est installe
+try {
+  execSync('weasyprint --version', { stdio: 'ignore' });
+} catch (error) {
+  console.error('❌ Weasyprint n\'est pas installe.');
+  console.log('\nPour installer Weasyprint :');
+  console.log('  macOS: brew install weasyprint');
+  console.log('  Ubuntu/Debian: sudo apt install weasyprint');
+  console.log('  Pip: pip install weasyprint');
   process.exit(1);
 }
 
-runWeasyPrint();
-console.log(`PDF écrit : ${pdfPath}`);
+// Determiner le nom du fichier PDF
+const isSimple = process.argv.includes('--simple');
+let pdfFilename;
+
+if (isSimple) {
+  pdfFilename = 'cv.pdf';
+} else {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yyyy = now.getFullYear();
+  // Construire le shortname depuis prenom + nom (ex: "Jean-Sébastien PERU" -> "jsperu")
+  const nameParts = cvData.basics.name.split(' ');
+  const lastName = nameParts[nameParts.length - 1].toLowerCase();
+  const firstNameInitials = nameParts.slice(0, -1).map(p => p.charAt(0).toLowerCase()).join('');
+  pdfFilename = `cv_${firstNameInitials}${lastName}_${dd}_${mm}_${yyyy}.pdf`;
+}
+
+// Generer le PDF avec Weasyprint
+const pdfPath = path.join(__dirname, '../output', pdfFilename);
+try {
+  execSync(`weasyprint "${tempHtmlPath}" "${pdfPath}"`, { stdio: 'inherit' });
+  console.log(`✅ PDF généré avec succès : output/${pdfFilename}`);
+
+  // Nettoyer le fichier HTML temporaire
+  fs.unlinkSync(tempHtmlPath);
+} catch (error) {
+  console.error('❌ Erreur lors de la génération du PDF');
+  console.error(error.message);
+  process.exit(1);
+}

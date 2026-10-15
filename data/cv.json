@@ -3,14 +3,16 @@
     "name": "Jean-Sébastien PERU",
     "label": "Développeur & Designer",
     "tagline": "Retail, E-commerce, Banque/Assurance, Logistique",
+    "image": "",
     "email": "jsperu@ik.me",
     "phone": "06 89 56 44 23",
     "url": "https://3points.app",
     "summary": "Développeur sachant créer. Designer sachant coder. 15 ans d'expérience, principalement sur le frontend. Je conçois des interfaces utilisateur performantes, responsives, accessibles et résilientes.",
     "location": {
-      "postalCode": "59000",
       "city": "Lille",
-      "countryCode": "FR"
+      "postalCode": "59000",
+      "countryCode": "FR",
+      "region": "Hauts-de-France"
     },
     "profiles": [
       {
@@ -20,8 +22,238 @@
       }
     ]
   },
+  "work": [
+    {
+      "position": "Développeur frontend",
+      "highlights": [
+        "Membre de l'équipe OnePay, qui gère les modules et plugins liés au paiement en ligne",
+        "Développement front-end en Svelte (TypeScript)",
+        "Création d'interfaces UI à partir de prototypes Figma",
+        "Développement assisté par IA (Copilot)"
+      ],
+      "name": "Decathlon",
+      "location": "Lille",
+      "startDate": "2026-06",
+      "endDate": "",
+      "summary": "Evolution du module de paiement en ligne OnePay sur les sites et apps du groupe Decathlon - mission freelance"
+    },
+    {
+      "position": "Founder",
+      "highlights": [
+        "Product Builder",
+        "3points conçoit et réalise des applications numériques",
+        "https://3points.app"
+      ],
+      "name": "3points",
+      "location": "Lille",
+      "startDate": "2026-03",
+      "endDate": "",
+      "summary": "Création de la société 3points. Création de produits numériques"
+    },
+    {
+      "position": "Développeur fullstack",
+      "highlights": [
+        "Développement front-end en VUE 3 (TypeScript)",
+        "Contributions au développement back-end (Java, Spring)",
+        "Tests automatisés (Vitest, Playwright)",
+        "Création d'interfaces UI à partir de prototypes Figma",
+        "Développement assisté par IA (Claude Code, Copilot)",
+        "CI/CD sur écosystème Adeo"
+      ],
+      "name": "Adeo",
+      "location": "Ronchin",
+      "startDate": "2025-08",
+      "endDate": "2026-02",
+      "summary": "Refonte UI de l'application de Location de matériel pour Leroy Merlin - mission freelance"
+    },
+    {
+      "position": "Développeur fullstack",
+      "highlights": [
+        "Développement front-end sur 3 applications en VUE 3 et REACT, domaine Logistique",
+        "Tests automatisés (Cucumber, Cypress, Vitest)",
+        "Contributions au développement back-end (Java, Spring, Kafka)",
+        "Création et amélioration du Design System de la BU, création d'une librairie de composants NPM",
+        "Accompagnement et montée en compétence de développeurs back-end sur le front-end",
+        "Scrum master tournant"
+      ],
+      "name": "Decathlon",
+      "location": "Croix",
+      "startDate": "2021-08",
+      "endDate": "2025-03",
+      "summary": "Construction du nouveau Warehouse Management System - mission freelance"
+    },
+    {
+      "position": "Consultant Front-End",
+      "highlights": [
+        "Développement front-end (VUE.js) / HTML (Twig) / CSS (SASS) sur Symfony 4",
+        "Développement de la couche graphique sur applications Java EE",
+        "Audit et amélioration des stacks techniques front de la DSI, Consulting méthodologie et R&D"
+      ],
+      "name": "Verspieren",
+      "location": "Wasquehal",
+      "startDate": "2018-10",
+      "endDate": "2020-04",
+      "summary": "Développement front-end d'applications - Courtage en assurance - mission freelance"
+    },
+    {
+      "position": "Développeur Front-End",
+      "highlights": [
+        "Developpement front-End et contribution back-end sur l'API REST Spring",
+        "Intégration responsive d'interfaces e-commerce",
+        "Optimisation des performances front-end (-30% temps de chargement)"
+      ],
+      "name": "Auchan",
+      "location": "Villeneuve d'Ascq",
+      "startDate": "2017-11",
+      "endDate": "2018-09",
+      "summary": "Refonte du site e-commerce auchandrive.fr - mission freelance"
+    },
+    {
+      "position": "Développeur Front-End",
+      "highlights": [
+        "Développement sur AngularJS et React au sein de l'équipe transverse",
+        "Audit technique des stacks front-end existantes",
+        "Mise en place d'outils de qualité au sein: ESLint, Prettier, CI/CD"
+      ],
+      "name": "AXA",
+      "location": "Marcq-en-Baroeul / Paris",
+      "startDate": "2017-05",
+      "endDate": "2017-09",
+      "summary": "Développement front-end sur applications AXA - mission freelance"
+    },
+    {
+      "position": "Développeur Front-End",
+      "highlights": [
+        "Développement de mon-compte.auchan.fr",
+        "Architecture front-end modulaire en JavaScript natif ES6",
+        "Optimisation SEO et accessibilité (WCAG 2.0)"
+      ],
+      "name": "Auchan",
+      "location": "Villeneuve d'Ascq",
+      "startDate": "2016-08",
+      "endDate": "2017-05",
+      "summary": "Développement de la partie centralisée des Compte Client des sites Auchan - mission freelance"
+    },
+    {
+      "position": "Lead Développeur Front-End",
+      "highlights": [
+        "Encadrement technique et formation des équipes (SASS, GULP, BEM)",
+        "Mise en place des process & workflow en production"
+      ],
+      "name": "Wax Interactive",
+      "location": "Roubaix",
+      "startDate": "2016-03",
+      "endDate": "2016-09",
+      "summary": "Accompagnement et montée en compétences des développeurs junior au sein d'une agence digitale"
+    },
+    {
+      "position": "Développeur Front-End",
+      "highlights": [
+        "AXA: Construction du Design System AXA",
+        "AXA: Animation d'axa.fr",
+        "Auchan: Développement front de site e-commerce responsive (auchandirect.pl) + Webviews apps mobile"
+      ],
+      "name": "Altima",
+      "location": "Lille / Paris",
+      "startDate": "2011-09",
+      "endDate": "2016-03",
+      "summary": "Au sein de l'agence Altima, missions front chez Axa et Auchan"
+    },
+    {
+      "position": "Webdesigner, Graphiste",
+      "highlights": [
+        "Webdesign sur de nombreux sites web",
+        "Creation graphique, branding, print",
+        "Integration HTML / CSS / CMS"
+      ],
+      "name": "AXECIBLES, COMMEPROMIS, Studio 134",
+      "location": "Marcq-en-Baroeul / Cambrai /Douai",
+      "startDate": "2008-08",
+      "endDate": "2011-09",
+      "summary": "Design, UX, creation graphique en agence et en auto-entreprise (Studio 134)"
+    },
+    {
+      "position": "Chargé de communication",
+      "highlights": [],
+      "name": "PROJECTIL'",
+      "location": "Douai",
+      "startDate": "2006-07",
+      "endDate": "2008-06",
+      "summary": "Communication web et print dans le secteur des Musiques Actuelles"
+    }
+  ],
+  "education": [
+    {
+      "studyType": "Diplôme Niveau 7 (bac +5)",
+      "area": "Chef de Projet SI",
+      "courses": [
+        "Recueil et expression de besoins",
+        "Études de faisabilité",
+        "Cahiers des charges et spécifications techniques",
+        "Rétroplanning et budgets, Gouvernance et urbanisation"
+      ],
+      "institution": "OpenClassrooms",
+      "startDate": "2020-09",
+      "endDate": "2021-01"
+    },
+    {
+      "studyType": "Maîtrise",
+      "area": "Ingénierie Culturelle",
+      "courses": [],
+      "institution": "IUP Métiers des Arts et de la Culture, Lille III",
+      "startDate": "2002-01",
+      "endDate": "2003-01"
+    },
+    {
+      "studyType": "Bac Scientifique",
+      "area": "",
+      "courses": [],
+      "institution": "Lycée Albert Châtelet, Douai",
+      "startDate": "1996-01",
+      "endDate": "1997-01"
+    }
+  ],
+  "certificates": [
+    {
+      "name": "Certification Opquast - Qualité Web",
+      "date": "2020",
+      "issuer": "Opquast",
+      "url": ""
+    },
+    {
+      "name": "MOOC Gestion de Projet",
+      "date": "2016",
+      "issuer": "École Centrale Lille",
+      "url": ""
+    }
+  ],
   "skills": {
-    "expert": [],
+    "expert": [
+      "Developpement front-end",
+      "Web design",
+      "AI",
+      "Claude Code",
+      "Figma",
+      "Affinity",
+      "UI",
+      "Product design",
+      "Javascript",
+      "Typescript",
+      "Vue",
+      "Nuxt",
+      "Svelte",
+      "Astro",
+      "HTML",
+      "CSS",
+      "Cypress",
+      "Playwright",
+      "Git",
+      "Agilité",
+      "Scrum",
+      "Code Review",
+      "Qualité Web",
+      "Accessibilité"
+    ],
     "categories": {
       "Frameworks, Langages & AI Tools": [
         "JavaScript",
@@ -36,13 +268,7 @@
         "Claude Code",
         "Opencode"
       ],
-      "Design & UX": [
-        "UX",
-        "UI",
-        "Figma",
-        "Illustrator",
-        "Affinity"
-      ],
+      "Design & UX": ["UX", "UI", "Figma", "Illustrator", "Affinity"],
       "Tests & Qualité": [
         "Vitest",
         "Cypress",
@@ -57,224 +283,10 @@
         "Docker",
         "Node.js"
       ],
-      "Back-End": [
-        "Java",
-        "Spring",
-        "PHP",
-        "Symfony",
-        "SQL"
-      ],
-      "Méthodologie": [
-        "Agilité",
-        "Scrum",
-        "Code Review",
-        "Pair Programming"
-      ]
+      "Back-End": ["Java", "Spring", "PHP", "Symfony", "SQL"],
+      "Méthodologie": ["Agilité", "Scrum", "Code Review", "Pair Programming"]
     }
   },
-  "work": [
-    {
-      "position": "Développeur frontend",
-      "name": "Decathlon",
-      "location": "Lille",
-      "startDate": "2026-06",
-      "endDate": "",
-      "summary": "Evolution du module de paiement en ligne OnePay sur les sites et apps du groupe Decathlon - mission freelance",
-      "highlights": [
-        "Membre de l'équipe OnePay, qui gère les modules et plugins liés au paiement en ligne",
-        "Développement front-end en Svelte (TypeScript)",
-        "Création d'interfaces UI à partir de prototypes Figma",
-        "Développement assisté par IA (Copilot)"
-      ]
-    },
-    {
-      "position": "Founder",
-      "name": "3points",
-      "location": "Lille",
-      "startDate": "2026-03",
-      "endDate": "",
-      "summary": "Création de la société 3points. Création de produits numériques",
-      "highlights": [
-        "Product Builder",
-        "3points conçoit et réalise des applications numériques",
-        "https://3points.app"
-      ]
-    },
-    {
-      "position": "Développeur fullstack",
-      "name": "Adeo",
-      "location": "Ronchin",
-      "startDate": "2025-08",
-      "endDate": "2026-02",
-      "summary": "Refonte UI de l'application de Location de matériel pour Leroy Merlin - mission freelance",
-      "highlights": [
-        "Développement front-end en VUE 3 (TypeScript)",
-        "Contributions au développement back-end (Java, Spring)",
-        "Tests automatisés (Vitest, Playwright)",
-        "Création d'interfaces UI à partir de prototypes Figma",
-        "Développement assisté par IA (Claude Code, Copilot)",
-        "CI/CD sur écosystème Adeo"
-      ]
-    },
-    {
-      "position": "Développeur fullstack",
-      "name": "Decathlon",
-      "location": "Croix",
-      "startDate": "2021-08",
-      "endDate": "2025-03",
-      "summary": "Construction du nouveau Warehouse Management System - mission freelance",
-      "highlights": [
-        "Développement front-end sur 3 applications en VUE 3 et REACT, domaine Logistique",
-        "Tests automatisés (Cucumber, Cypress, Vitest)",
-        "Contributions au développement back-end (Java, Spring, Kafka)",
-        "Création et amélioration du Design System de la BU, création d'une librairie de composants NPM",
-        "Accompagnement et montée en compétence de développeurs back-end sur le front-end",
-        "Scrum master tournant"
-      ]
-    },
-    {
-      "position": "Consultant Front-End",
-      "name": "Verspieren",
-      "location": "Wasquehal",
-      "startDate": "2018-10",
-      "endDate": "2020-04",
-      "summary": "Développement front-end d'applications - Courtage en assurance - mission freelance",
-      "highlights": [
-        "Développement front-end (VUE.js) / HTML (Twig) / CSS (SASS) sur Symfony 4",
-        "Développement de la couche graphique sur applications Java EE",
-        "Audit et amélioration des stacks techniques front de la DSI, Consulting méthodologie et R&D"
-      ]
-    },
-    {
-      "position": "Développeur Front-End",
-      "name": "Auchan",
-      "location": "Villeneuve d'Ascq",
-      "startDate": "2017-11",
-      "endDate": "2018-09",
-      "summary": "Refonte du site e-commerce auchandrive.fr - mission freelance",
-      "highlights": [
-        "Developpement front-End et contribution back-end sur l'API REST Spring",
-        "Intégration responsive d'interfaces e-commerce",
-        "Optimisation des performances front-end (-30% temps de chargement)"
-      ]
-    },
-    {
-      "position": "Développeur Front-End",
-      "name": "AXA",
-      "location": "Marcq-en-Baroeul / Paris",
-      "startDate": "2017-05",
-      "endDate": "2017-09",
-      "summary": "Développement front-end sur applications AXA - mission freelance",
-      "highlights": [
-        "Développement sur AngularJS et React au sein de l'équipe transverse",
-        "Audit technique des stacks front-end existantes",
-        "Mise en place d'outils de qualité au sein: ESLint, Prettier, CI/CD"
-      ]
-    },
-    {
-      "position": "Développeur Front-End",
-      "name": "Auchan",
-      "location": "Villeneuve d'Ascq",
-      "startDate": "2016-08",
-      "endDate": "2017-05",
-      "summary": "Développement de la partie centralisée des Compte Client des sites Auchan - mission freelance",
-      "highlights": [
-        "Développement de mon-compte.auchan.fr",
-        "Architecture front-end modulaire en JavaScript natif ES6",
-        "Optimisation SEO et accessibilité (WCAG 2.0)"
-      ]
-    },
-    {
-      "position": "Lead Développeur Front-End",
-      "name": "Wax Interactive",
-      "location": "Roubaix",
-      "startDate": "2016-03",
-      "endDate": "2016-09",
-      "summary": "Accompagnement et montée en compétences des développeurs junior au sein d'une agence digitale",
-      "highlights": [
-        "Encadrement technique et formation des équipes (SASS, GULP, BEM)",
-        "Mise en place des process & workflow en production"
-      ]
-    },
-    {
-      "position": "Développeur Front-End",
-      "name": "Altima",
-      "location": "Lille / Paris",
-      "startDate": "2011-09",
-      "endDate": "2016-03",
-      "summary": "Au sein de l'agence Altima, missions front chez Axa et Auchan",
-      "highlights": [
-        "AXA: Construction du Design System AXA",
-        "AXA: Animation d'axa.fr",
-        "Auchan: Développement front de site e-commerce responsive (auchandirect.pl) + Webviews apps mobile"
-      ]
-    },
-    {
-      "position": "Webdesigner, Graphiste",
-      "name": "AXECIBLES, COMMEPROMIS, Studio 134",
-      "location": "Marcq-en-Baroeul / Cambrai /Douai",
-      "startDate": "2008-08",
-      "endDate": "2011-09",
-      "summary": "Design, UX, creation graphique en agence et en auto-entreprise (Studio 134)",
-      "highlights": [
-        "Webdesign sur de nombreux sites web",
-        "Creation graphique, branding, print",
-        "Integration HTML / CSS / CMS"
-      ]
-    },
-    {
-      "position": "Chargé de communication",
-      "name": "PROJECTIL'",
-      "location": "Douai",
-      "startDate": "2006-07",
-      "endDate": "2008-06",
-      "summary": "Communication web et print dans le secteur des Musiques Actuelles",
-      "highlights": []
-    }
-  ],
-  "education": [
-    {
-      "studyType": "Diplôme Niveau 7 (bac +5)",
-      "area": "Chef de Projet SI",
-      "institution": "OpenClassrooms",
-      "startDate": "2020-09",
-      "endDate": "2021-01",
-      "courses": [
-        "Recueil et expression de besoins",
-        "Études de faisabilité",
-        "Cahiers des charges et spécifications techniques",
-        "Rétroplanning et budgets, Gouvernance et urbanisation"
-      ]
-    },
-    {
-      "studyType": "Maîtrise",
-      "area": "Ingénierie Culturelle",
-      "institution": "IUP Métiers des Arts et de la Culture, Lille III",
-      "startDate": "2002-01",
-      "endDate": "2003-01",
-      "courses": []
-    },
-    {
-      "studyType": "Bac Scientifique",
-      "area": "",
-      "institution": "Lycée Albert Châtelet, Douai",
-      "startDate": "1996-01",
-      "endDate": "1997-01",
-      "courses": []
-    }
-  ],
-  "certificates": [
-    {
-      "name": "Certification Opquast - Qualité Web",
-      "issuer": "Opquast",
-      "date": "2020"
-    },
-    {
-      "name": "MOOC Gestion de Projet",
-      "issuer": "École Centrale Lille",
-      "date": "2016"
-    }
-  ],
   "languages": [
     {
       "language": "Français",
@@ -292,10 +304,7 @@
   "interests": [
     {
       "name": "Musique",
-      "keywords": [
-        "Batterie",
-        "Pratique et activité associative"
-      ]
+      "keywords": ["Batterie", "Pratique et activité associative"]
     },
     {
       "name": "Thèmes de prédilection",
@@ -309,5 +318,9 @@
         "Souveraineté numérique"
       ]
     }
-  ]
+  ],
+  "meta": {
+    "version": "1.0.0",
+    "lastModified": "2026-01-23"
+  }
 }
