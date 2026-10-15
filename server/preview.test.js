@@ -1,0 +1,97 @@
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const test = require('node:test');
+const { buildPdf, buildPreview, safeAccent } = require('./preview');
+const { render } = require('../src/render');
+const { createServer } = require('./index');
+
+const example = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'cv.example.json'), 'utf8'));
+
+test('le rendu PDF garde le lien CSS file://', () => {
+  const html = render(example, 'fr', { accent: '#112233' });
+  assert.match(html, /<link rel="stylesheet" href="file:/);
+  assert.equal(html.includes('font-family: Arial'), false);
+  assert.match(html, /--accent:\s*#112233/);
+});
+
+test('l’aperçu inline le même CSS et ignore un accent dangereux', () => {
+  const preview = buildPreview(example, 'fr', '#112233');
+  assert.match(preview.html, /<style>/);
+  assert.equal(preview.html.includes('<link rel="stylesheet"'), false);
+  assert.match(preview.html, /font-family: Arial/);
+  assert.match(preview.html, /Alex Fictive/);
+  assert.equal(preview.errors.length, 0);
+
+  const hostile = buildPreview(example, 'fr', '#112233; } body { background: red');
+  assert.equal(safeAccent('#112233; } body { background: red'), undefined);
+  assert.equal(hostile.html.includes('background: red'), false);
+});
+
+test('un brouillon vide produit quand même un HTML', () => {
+  const preview = buildPreview(null, 'fr');
+  assert.match(preview.html, /<style>/);
+  assert.ok(preview.errors.length > 0);
+});
+
+test('le PDF exemple commence par %PDF', (t) => {
+  try {
+    const pdf = buildPdf(example, 'en', '#059669');
+    assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
+  } catch (error) {
+    if (String(error.message).includes('introuvable')) {
+      t.skip('WeasyPrint absent');
+      return;
+    }
+    throw error;
+  }
+});
+
+test('buildPdf refuse un JSON invalide', () => {
+  assert.throws(() => buildPdf({ basics: {} }, 'fr'), (error) => {
+    assert.ok(error.errors.length > 0);
+    return true;
+  });
+});
+
+test('le serveur expose l’exemple, la validation et l’aperçu', async () => {
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const health = await fetch(`${base}/api/health`);
+    assert.equal(health.status, 200);
+
+    const exampleResponse = await fetch(`${base}/api/example`);
+    const exampleBody = await exampleResponse.json();
+    assert.equal(exampleBody.basics.name, 'Alex Fictive');
+
+    const invalid = await fetch(`${base}/api/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: { skills: [] } }),
+    });
+    const invalidBody = await invalid.json();
+    assert.ok(invalidBody.errors.some((error) => error.includes('skills')));
+
+    const preview = await fetch(`${base}/api/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: {}, lang: 'fr' }),
+    });
+    const previewBody = await preview.json();
+    assert.equal(preview.status, 200);
+    assert.match(previewBody.html, /<style>/);
+
+    const broken = await fetch(`${base}/api/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{',
+    });
+    assert.equal(broken.status, 400);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});

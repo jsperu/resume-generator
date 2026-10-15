@@ -1,7 +1,11 @@
 # Dépendances
 node_modules/
-package-lock.json
+/package-lock.json
 yarn.lock
+app/dist/
+app/test-results/
+app/playwright-report/
+app/blob-report/
 
 # Données personnelles et PDF générés
 data/
