@@ -1,11 +1,11 @@
-name: CI
+name: resume-generator
 
 on:
   push:
   pull_request:
 
 jobs:
-  pdf:
+  resume-generator:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,11 +23,14 @@ jobs:
           /tmp/weasy/bin/pip install -q weasyprint
           echo "/tmp/weasy/bin" >> "$GITHUB_PATH"
 
-      - name: CV exemple en français
-        run: node scripts/build.js --data examples/cv.example.json --lang fr --out /tmp/cv-fr.pdf
+      - name: Installer la CLI
+        run: npm link
 
-      - name: CV exemple en anglais
-        run: node scripts/build.js --data examples/cv.example.json --lang en --out /tmp/cv-en.pdf
+      - name: Exemple en français
+        run: resume-generator --data examples/cv.example.json --lang fr --out /tmp/cv-fr.pdf
+
+      - name: Exemple en anglais
+        run: resume-generator --data examples/cv.example.json --lang en --out /tmp/cv-en.pdf
 
       - name: Ordre de lecture
         run: |

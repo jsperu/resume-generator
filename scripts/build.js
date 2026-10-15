@@ -30,10 +30,10 @@ function parseArgs(argv) {
 
 function printHelp() {
   console.log(`Usage :
-  node scripts/build.js --data <fichier.json> --lang fr|en --out <fichier.pdf> [--accent #RRGGBB]
+  resume-generator --data <fichier.json> --lang fr|en --out <fichier.pdf> [--accent #RRGGBB]
 
 Exemple :
-  npm run build -- --data examples/cv.example.json --lang fr --out output/cv-fr.pdf`);
+  resume-generator --data examples/cv.example.json --lang fr --out output/cv-fr.pdf`);
 }
 
 function runWeasyPrint(htmlPath, pdfPath) {

@@ -1,4 +1,4 @@
-# Générateur de CV
+# resume-generator
 
 Un JSON par positionnement, un PDF en une colonne, lisible par les ATS. Le rendu passe par HTML et WeasyPrint. Les titres de section et les mois viennent de `i18n/fr.json` ou `i18n/en.json`.
 
@@ -24,10 +24,12 @@ pip install weasyprint
 ## Usage
 
 ```bash
-npm run build -- --data examples/cv.example.json --lang fr --out output/cv-fr.pdf
-npm run build -- --data examples/cv.example.json --lang en --out output/cv-en.pdf
-npm run build -- --data data/cv.json --lang fr --out output/cv.pdf --accent '#059669'
+resume-generator --data examples/cv.example.json --lang fr --out output/cv-fr.pdf
+resume-generator --data examples/cv.example.json --lang en --out output/cv-en.pdf
+resume-generator --data data/cv.json --lang fr --out output/cv.pdf --accent '#059669'
 ```
+
+`npm run build --` lance la même commande sans installation globale.
 
 `--lang` vaut `fr` ou `en`. `--accent` est optionnel (`#RRGGBB`). Sans lui, la couleur émeraude du CSS (`#059669`) est utilisée.
 
@@ -36,8 +38,8 @@ npm run build -- --data data/cv.json --lang fr --out output/cv.pdf --accent '#05
 Une variante = un fichier JSON. Le template et le CSS ne changent pas.
 
 ```bash
-npm run build -- --data data/cv-frontend.json --lang fr --out output/cv-frontend.pdf
-npm run build -- --data data/cv-fullstack.json --lang en --out output/cv-fullstack-en.pdf
+resume-generator --data data/cv-frontend.json --lang fr --out output/cv-frontend.pdf
+resume-generator --data data/cv-fullstack.json --lang en --out output/cv-fullstack-en.pdf
 ```
 
 `examples/cv.example.json` est un profil fictif, uniquement pour l'exemple et la CI.
@@ -61,7 +63,7 @@ Les dates de postes et de formation sont `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. Une 
 |---|---|
 | `src/render.js` | `render(data, lang)` → HTML |
 | `src/validate.js` | contrôle du JSON |
-| `scripts/build.js` | CLI |
+| `scripts/build.js` | CLI `resume-generator` |
 | `templates/cv.html` | squelette une colonne |
 | `styles/cv.css` | mise en page ATS, accent émeraude |
 | `i18n/fr.json`, `i18n/en.json` | titres et mois |
