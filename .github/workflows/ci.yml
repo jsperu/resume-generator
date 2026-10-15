@@ -36,3 +36,39 @@ jobs:
         run: |
           node scripts/check-reading-order.js --data examples/cv.example.json --pdf /tmp/cv-fr.pdf --expect "Présent" --expect "COMPÉTENCES"
           node scripts/check-reading-order.js --data examples/cv.example.json --pdf /tmp/cv-en.pdf --expect "Present" --expect "SKILLS"
+
+  editor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Installer WeasyPrint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip python3-venv libpango-1.0-0 libpangoft2-1.0-0 poppler-utils fonts-liberation
+          sudo apt-get install -y libharfbuzz-subset0 || true
+          python3 -m venv /tmp/weasy
+          /tmp/weasy/bin/pip install -q weasyprint
+          echo "/tmp/weasy/bin" >> "$GITHUB_PATH"
+
+      - name: Tests du serveur
+        run: node --test server/preview.test.js
+
+      - name: Installer l’éditeur
+        run: npm ci --prefix app
+
+      - name: Tests unitaires et build
+        run: |
+          npm test --prefix app
+          npm run build --prefix app
+
+      - name: Playwright
+        run: |
+          npx --prefix app playwright install --with-deps chromium
+          npm run test:e2e --prefix app

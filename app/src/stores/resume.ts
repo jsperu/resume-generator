@@ -1,0 +1,243 @@
+import { computed, onScopeDispose, ref, watch } from 'vue'
+import { defineStore } from 'pinia'
+import { fetchExample, previewResume } from '@/api/client'
+import { blankResume, ensureResumeShape, normalizeAccent, type CvLang, type Resume } from '@/lib/cv'
+import type { UiLang } from '@/i18n/ui'
+
+const STORAGE_KEY = 'resume-generator.variants'
+const UI_KEY = 'resume-generator.uiLang'
+const DEFAULT_ACCENT = '#059669'
+
+export interface Variant {
+  id: string
+  name: string
+  updatedAt: string
+  lang: CvLang
+  accent: string
+  data: Resume
+}
+
+interface StoredState {
+  variants?: Variant[]
+  activeId?: string
+}
+
+function newId() {
+  return crypto.randomUUID()
+}
+
+function cloneResume(data: Resume): Resume {
+  return ensureResumeShape(JSON.parse(JSON.stringify(data)) as Resume)
+}
+
+function sanitizeVariant(input: Variant): Variant {
+  const accent = normalizeAccent(input.accent || '') ?? DEFAULT_ACCENT
+  const lang: CvLang = input.lang === 'en' ? 'en' : 'fr'
+  return {
+    id: typeof input.id === 'string' && input.id ? input.id : newId(),
+    name: typeof input.name === 'string' ? input.name : 'CV',
+    updatedAt: typeof input.updatedAt === 'string' ? input.updatedAt : new Date().toISOString(),
+    lang,
+    accent,
+    data: ensureResumeShape(input.data),
+  }
+}
+
+export const useResumeStore = defineStore('resume', () => {
+  const variants = ref<Variant[]>([])
+  const activeId = ref('')
+  const uiLang = ref<UiLang>('fr')
+  const loaded = ref(false)
+  const hydrating = ref(true)
+  const previewHtml = ref('')
+  const previewFailed = ref(false)
+  const previewIssues = ref(0)
+
+  const active = computed(() => variants.value.find((variant) => variant.id === activeId.value) ?? null)
+
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      variants: variants.value,
+      activeId: activeId.value,
+    }))
+  }
+
+  watch(variants, () => {
+    if (hydrating.value) return
+    persist()
+  }, { deep: true, flush: 'sync' })
+
+  watch(activeId, () => {
+    if (hydrating.value) return
+    persist()
+  }, { flush: 'sync' })
+
+  watch(uiLang, (lang) => {
+    if (hydrating.value) return
+    localStorage.setItem(UI_KEY, lang)
+  }, { flush: 'sync' })
+
+  function ensureLoaded() {
+    hydrating.value = true
+    uiLang.value = localStorage.getItem(UI_KEY) === 'en' ? 'en' : 'fr'
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as StoredState
+        if (Array.isArray(parsed.variants) && parsed.variants.length > 0) {
+          const next = parsed.variants.map(sanitizeVariant)
+          variants.value = next
+          activeId.value = next.some((variant) => variant.id === parsed.activeId) ? parsed.activeId! : next[0].id
+        }
+      } catch {
+        variants.value = []
+        activeId.value = ''
+      }
+    }
+    hydrating.value = false
+    loaded.value = true
+  }
+
+  function createVariant(name: string, data: Resume, lang: CvLang = 'fr', accent = DEFAULT_ACCENT) {
+    const variant: Variant = {
+      id: newId(),
+      name,
+      updatedAt: new Date().toISOString(),
+      lang,
+      accent: normalizeAccent(accent) ?? DEFAULT_ACCENT,
+      data: cloneResume(data),
+    }
+    variants.value = [...variants.value, variant]
+    activeId.value = variant.id
+    return variant.id
+  }
+
+  async function seedExample(name: string) {
+    const data = await fetchExample()
+    return createVariant(name, data, 'fr', DEFAULT_ACCENT)
+  }
+
+  function setActive(id: string) {
+    if (variants.value.some((variant) => variant.id === id)) activeId.value = id
+  }
+
+  function renameActive(name: string) {
+    const current = active.value
+    if (!current) return
+    current.name = name
+    current.updatedAt = new Date().toISOString()
+  }
+
+  function duplicateActive(name: string) {
+    const current = active.value
+    if (!current) return
+    createVariant(name, current.data, current.lang, current.accent)
+  }
+
+  function removeActive(fallbackName: string) {
+    const remaining = variants.value.filter((variant) => variant.id !== activeId.value)
+    if (!remaining.length) {
+      variants.value = []
+      createVariant(fallbackName, blankResume())
+      return
+    }
+    activeId.value = remaining[0].id
+    variants.value = remaining
+  }
+
+  function setUiLang(lang: UiLang) {
+    uiLang.value = lang
+  }
+
+  function setCvLang(lang: CvLang) {
+    const current = active.value
+    if (!current || (lang !== 'fr' && lang !== 'en')) return
+    current.lang = lang
+    current.updatedAt = new Date().toISOString()
+  }
+
+  function setAccent(value: string) {
+    const next = normalizeAccent(value)
+    const current = active.value
+    if (!next || !current) return false
+    current.accent = next
+    current.updatedAt = new Date().toISOString()
+    return true
+  }
+
+  function update(mutator: (data: Resume) => void) {
+    const current = active.value
+    if (!current) return
+    mutator(current.data)
+    current.updatedAt = new Date().toISOString()
+  }
+
+  function importResume(data: Resume) {
+    const current = active.value
+    if (!current) return
+    current.data = cloneResume(data)
+    current.updatedAt = new Date().toISOString()
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let sequence = 0
+  let stopPreview: (() => void) | undefined
+
+  async function refreshPreview() {
+    const current = active.value
+    if (!current) return
+    const token = ++sequence
+    try {
+      const result = await previewResume(current.data, current.lang, current.accent)
+      if (token !== sequence) return
+      previewHtml.value = result.html
+      previewIssues.value = result.errors.length
+      previewFailed.value = false
+    } catch {
+      if (token !== sequence) return
+      previewFailed.value = true
+    }
+  }
+
+  function schedulePreview() {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => {
+      void refreshPreview()
+    }, 200)
+  }
+
+  function enablePreview() {
+    if (stopPreview) return
+    stopPreview = watch([variants, activeId], () => schedulePreview(), { deep: true })
+    schedulePreview()
+  }
+
+  onScopeDispose(() => {
+    if (timer) clearTimeout(timer)
+    stopPreview?.()
+  })
+
+  return {
+    variants,
+    activeId,
+    active,
+    uiLang,
+    loaded,
+    previewHtml,
+    previewFailed,
+    previewIssues,
+    ensureLoaded,
+    seedExample,
+    createVariant,
+    setActive,
+    renameActive,
+    duplicateActive,
+    removeActive,
+    setUiLang,
+    setCvLang,
+    setAccent,
+    update,
+    importResume,
+    enablePreview,
+  }
+})

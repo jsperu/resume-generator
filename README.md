@@ -44,6 +44,25 @@ resume-generator --data data/cv-fullstack.json --lang en --out output/cv-fullsta
 
 `examples/cv.example.json` est un profil fictif, uniquement pour l'exemple et la CI.
 
+## Éditeur
+
+L'application (`app/`) réutilise `render(data, lang)` : l'aperçu est le même HTML et le même CSS que le PDF. Les variantes, la langue d'interface et le contenu restent dans le `localStorage` du navigateur. Il n'y a pas de compte.
+
+```bash
+npm install --prefix app
+npm run app
+```
+
+Ouvrir http://127.0.0.1:5173. Le serveur local (aperçu, validation, PDF) écoute sur http://127.0.0.1:8787. WeasyPrint est nécessaire pour « Exporter PDF ». « Imprimer » ouvre le dialogue du navigateur sur le même HTML.
+
+```bash
+npm run app:test
+npm run app:build
+npm run app:e2e
+```
+
+`npm run app:build` puis `node server/index.js` sert l'interface construite et l'API sur le port 8787.
+
 ## Données
 
 Le format reprend JSON Resume pour `basics`, `work` (`name` = société), `education`, `certificates`, `languages` et `interests`.
@@ -67,3 +86,5 @@ Les dates de postes et de formation sont `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. Une 
 | `templates/cv.html` | squelette une colonne |
 | `styles/cv.css` | mise en page ATS, accent émeraude |
 | `i18n/fr.json`, `i18n/en.json` | titres et mois |
+| `app/` | éditeur Vue |
+| `server/index.js` | aperçu, validation et PDF en local |

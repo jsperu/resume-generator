@@ -3,9 +3,9 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
 const { validate } = require('../src/validate');
 const { render } = require('../src/render');
+const { runWeasyPrint } = require('../src/weasyprint');
 
 function parseArgs(argv) {
   const args = { data: null, lang: null, out: null, accent: null, help: false };
@@ -34,23 +34,6 @@ function printHelp() {
 
 Exemple :
   resume-generator --data examples/cv.example.json --lang fr --out output/cv-fr.pdf`);
-}
-
-function runWeasyPrint(htmlPath, pdfPath) {
-  const attempts = [
-    { cmd: 'weasyprint', args: [htmlPath, pdfPath] },
-    { cmd: 'python3', args: ['-m', 'weasyprint', htmlPath, pdfPath] },
-  ];
-
-  for (const attempt of attempts) {
-    const result = spawnSync(attempt.cmd, attempt.args, { encoding: 'utf8' });
-    if (result.error && result.error.code === 'ENOENT') continue;
-    if (result.status === 0) return;
-    const detail = [result.stdout, result.stderr].filter(Boolean).join('\n');
-    throw new Error(detail || `${attempt.cmd} a échoué (code ${result.status}).`);
-  }
-
-  throw new Error('weasyprint est introuvable. Installez WeasyPrint puis relancez la commande.');
 }
 
 function main() {

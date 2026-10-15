@@ -53,7 +53,9 @@ function replaceToken(source, token, value) {
 /**
  * @param {object} data CV déjà validé
  * @param {'fr'|'en'} lang
- * @param {{ accent?: string, templatePath?: string, cssPath?: string }} [options]
+ * @param {{ accent?: string, templatePath?: string, cssPath?: string, inlineCss?: boolean }} [options]
+ * inlineCss embarque styles/cv.css pour l'aperçu navigateur.
+ * Sans cette option, le HTML garde le lien file:// utilisé par WeasyPrint.
  * @returns {string} HTML
  */
 function render(data, lang, options = {}) {
@@ -208,6 +210,11 @@ function render(data, lang, options = {}) {
     </section>`;
   }
   html = replaceToken(html, 'INTERESTS_SECTION_PLACEHOLDER', interestsHtml);
+
+  if (options.inlineCss) {
+    const css = fs.readFileSync(cssPath, 'utf8');
+    html = html.replace(/<link rel="stylesheet" href="[^"]*">/, () => `<style>${css}</style>`);
+  }
 
   return html;
 }
