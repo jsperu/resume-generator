@@ -1,9 +1,16 @@
 {
   "name": "resume-generator",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "CV JSON Resume vers PDF WeasyPrint, en une colonne lisible par les ATS.",
+  "description": "CV JSON vers PDF ATS, via WeasyPrint.",
+  "bin": {
+    "resume-generator": "scripts/build.js"
+  },
   "scripts": {
-    "build:simple": "node scripts/generate-pdf.js"
+    "build": "node scripts/build.js"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
   }
 }

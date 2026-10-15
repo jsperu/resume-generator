@@ -1,2 +1,29 @@
+# Dépendances
 node_modules/
+package-lock.json
+yarn.lock
+
+# Données personnelles et PDF générés
+data/
 output/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+npm-debug.log*
+
+# Secrets
+.env
+.env.*
+!.env.example
