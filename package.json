@@ -1,0 +1,9 @@
+{
+  "name": "resume-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CV JSON Resume vers PDF WeasyPrint, en une colonne lisible par les ATS.",
+  "scripts": {
+    "build:simple": "node scripts/generate-pdf.js"
+  }
+}

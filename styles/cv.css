@@ -1,0 +1,350 @@
+/* ============================================
+   CV — une colonne, sobre, accent émeraude
+   Polices standard (pas de webfont distante)
+   ============================================ */
+
+:root {
+  --accent: #047857;
+  --color-text: #1c1917;
+  --color-text-secondary: #44403c;
+  --color-text-muted: #57534e;
+  --color-rule: #d6d3d1;
+}
+
+@page {
+  size: A4;
+  margin: 12mm 20.5mm 13mm 20.5mm;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.5;
+  color: var(--color-text);
+  hyphens: none;
+}
+
+h1, h2, h3, p, ul {
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.container {
+  max-width: none;
+}
+
+/* ============================================
+   En-tête
+   ============================================ */
+
+.header {
+  display: block;
+  padding-bottom: 0.8rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--accent);
+}
+
+.name {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 26pt;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.title {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 12pt;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 0.15rem;
+  line-height: 1.2;
+}
+
+.tagline {
+  max-width: none;
+  margin-top: 0.12rem;
+  font-size: 9.5pt;
+  color: var(--color-text-secondary);
+}
+
+.contact-info {
+  margin-top: 0.35rem;
+  font-size: 8.5pt;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+.summary {
+  margin-bottom: 0.15rem;
+}
+
+.summary p {
+  font-size: 9.5pt;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+/* ============================================
+   Sections
+   ============================================ */
+
+.section {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.section-title {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 11pt;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 0.12rem;
+  margin-bottom: 0.35rem;
+  line-height: 1.2;
+}
+
+/* ============================================
+   Compétences : une catégorie par ligne
+   ============================================ */
+
+.skills-categories {
+  display: block;
+}
+
+.skill-category {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.skill-category-title {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 8.5pt;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.skill-category-items {
+  display: inline;
+}
+
+.skill-tag {
+  font-size: 8.5pt;
+  color: var(--color-text-secondary);
+}
+
+.skill-tag.expert {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* ============================================
+   Expérience
+   ============================================ */
+
+.experience-item {
+  display: block;
+  margin-bottom: 0.55rem;
+}
+
+.job-title {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 10pt;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.25;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.job-meta {
+  margin-bottom: 0.12rem;
+  font-size: 8.5pt;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.job-meta .company {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.job-meta .job-period {
+  font-size: 8.5pt;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.job-summary {
+  font-size: 8.5pt;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  margin-bottom: 0.1rem;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.highlights,
+.courses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.highlights li {
+  padding-left: 0.9rem;
+  text-indent: -0.9rem;
+  margin-bottom: 0.25rem;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  font-size: 8.5pt;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.highlights li::before {
+  /* Puce en vrai caractère texte (lisible par les ATS), dans le flux */
+  content: "• ";
+  display: inline-block;
+  width: 0.9rem;
+  text-indent: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ============================================
+   Formation
+   ============================================ */
+
+.education-item {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.degree {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 9.5pt;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.3;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.institution,
+.edu-period {
+  font-size: 8.5pt;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.courses {
+  margin-top: 1.05rem;
+}
+
+.courses li {
+  padding-left: 0.7rem;
+  margin-bottom: 0.08rem;
+  text-indent: -0.7rem;
+  line-height: 1.35;
+  font-size: 8.5pt;
+  color: var(--color-text-secondary);
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.courses li::before {
+  content: "• ";
+  display: inline-block;
+  width: 0.7rem;
+  text-indent: 0;
+  color: var(--accent);
+}
+
+/* ============================================
+   Certifications, langues, intérêts
+   ============================================ */
+
+.cert-item {
+  display: block;
+}
+
+.cert-name {
+  margin-bottom: 0.15rem;
+  font-weight: 400;
+  font-size: 8.5pt;
+  color: var(--color-text);
+  line-height: 1.35;
+}
+
+.cert-name > span {
+  font-size: 8.5pt;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.language-item {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 8.5pt;
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+}
+
+.language-name {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.interest-item {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.interest-name {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 9pt;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+
+.interest-keywords {
+  font-size: 8.5pt;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+@media print {
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
