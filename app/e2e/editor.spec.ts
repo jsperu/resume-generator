@@ -144,6 +144,16 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('cv.pdf')
 
+  const htmlDownloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Fichiers' }).click()
+  await page.getByRole('menuitem', { name: 'Exporter HTML' }).click()
+  expect((await htmlDownloadPromise).suggestedFilename()).toBe('cv.html')
+
+  const markdownDownloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Fichiers' }).click()
+  await page.getByRole('menuitem', { name: 'Exporter Markdown' }).click()
+  expect((await markdownDownloadPromise).suggestedFilename()).toBe('cv.md')
+
   await page.getByRole('button', { name: 'Accroche', exact: true }).click()
   await page.getByRole('button', { name: 'Améliorer avec l’IA' }).click()
   const dialog = page.getByRole('dialog')

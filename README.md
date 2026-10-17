@@ -53,7 +53,7 @@ npm install --prefix app
 npm run app
 ```
 
-Ouvrir http://127.0.0.1:5173. Le serveur local (aperçu, validation, PDF) écoute sur http://127.0.0.1:8787. WeasyPrint est nécessaire pour « Exporter PDF ». « Imprimer » ouvre le dialogue du navigateur sur le même HTML.
+Ouvrir http://127.0.0.1:5173. Le serveur local (aperçu, validation, PDF) écoute sur http://127.0.0.1:8787. WeasyPrint est nécessaire pour « Exporter PDF ». « Exporter HTML » télécharge la même page, avec le CSS intégré. « Exporter Markdown » télécharge le même texte, sans mise en page. « Imprimer » ouvre le dialogue du navigateur sur le même HTML.
 
 ```bash
 npm run app:test
@@ -98,12 +98,13 @@ Les dates de postes et de formation sont `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. Une 
 | Chemin | Rôle |
 |---|---|
 | `src/render.js` | `render(data, lang)` → HTML |
+| `src/markdown.js` | `toMarkdown(data, lang)` → Markdown |
 | `src/validate.js` | contrôle du JSON |
 | `scripts/build.js` | CLI `resume-generator` |
 | `templates/cv.html` | squelette une colonne |
 | `styles/cv.css` | mise en page ATS, accent émeraude |
 | `i18n/fr.json`, `i18n/en.json` | titres et mois |
 | `app/` | éditeur Vue |
-| `server/index.js` | aperçu, validation, PDF et relecture en local |
+| `server/index.js` | aperçu, validation, PDF, HTML, Markdown et relecture en local |
 | `server/ai/` | client OpenAI-compatible, prompt et garde-fous |
 | `.env.example` | fournisseur de modèle, sans secret |

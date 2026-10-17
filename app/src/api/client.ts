@@ -108,6 +108,25 @@ export async function improveSection(body: {
   }
 }
 
+export async function requestDocument(path: string, data: Resume, lang: CvLang, accent: string): Promise<Blob> {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data, lang, accent }),
+  })
+  if (!response.ok) {
+    let errors: string[] | undefined
+    try {
+      const payload = await response.json() as { errors?: string[] }
+      errors = Array.isArray(payload.errors) ? payload.errors : undefined
+    } catch {
+      errors = undefined
+    }
+    throw new ApiError(path, response.status, errors)
+  }
+  return response.blob()
+}
+
 export async function requestPdf(data: Resume, lang: CvLang, accent: string): Promise<Blob> {
   const response = await fetch('/api/pdf', {
     method: 'POST',

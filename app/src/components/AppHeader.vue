@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Moon, PanelLeft, Sun } from '@lucide/vue'
 import { inject, onMounted, ref, watch } from 'vue'
-import { ApiError, fetchExample, requestPdf, validateResume } from '@/api/client'
+import { ApiError, fetchExample, requestDocument, requestPdf, validateResume } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -132,6 +132,22 @@ async function onExportJson() {
     saveBlob(new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }), 'cv.json')
     show({ tone: 'ok', title: t.value.jsonOk, errors: [] })
   } catch {
+    show({ tone: 'error', title: t.value.networkError, errors: [] })
+  }
+}
+
+async function onExportDocument(path: string, filename: string, okTitle: string) {
+  const current = active()
+  if (!current) return
+  try {
+    const blob = await requestDocument(path, current.data, current.lang, current.accent)
+    saveBlob(blob, filename)
+    show({ tone: 'ok', title: okTitle, errors: [] })
+  } catch (error) {
+    if (error instanceof ApiError && error.errors?.length) {
+      show({ tone: 'error', title: t.value.exportBlocked, errors: error.errors })
+      return
+    }
     show({ tone: 'error', title: t.value.networkError, errors: [] })
   }
 }
@@ -275,6 +291,8 @@ async function onImport(event: Event) {
         <DropdownMenuContent align="end">
           <DropdownMenuItem @click="fileInput?.click()">{{ t.import }}</DropdownMenuItem>
           <DropdownMenuItem @click="onExportJson">{{ t.exportJson }}</DropdownMenuItem>
+          <DropdownMenuItem @click="onExportDocument('/api/html', 'cv.html', t.htmlOk)">{{ t.exportHtml }}</DropdownMenuItem>
+          <DropdownMenuItem @click="onExportDocument('/api/markdown', 'cv.md', t.markdownOk)">{{ t.exportMarkdown }}</DropdownMenuItem>
           <DropdownMenuItem @click="onExportPdf">{{ t.exportPdf }}</DropdownMenuItem>
           <DropdownMenuItem @click="onPrint">{{ t.print }}</DropdownMenuItem>
         </DropdownMenuContent>
