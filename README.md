@@ -1,5 +1,7 @@
 # resume-generator
 
+Version 2.1.0.
+
 Un JSON par positionnement, un PDF en une colonne, lisible par les ATS. Le rendu passe par HTML et WeasyPrint. Les titres de section et les mois viennent de `i18n/fr.json` ou `i18n/en.json`.
 
 Les données personnelles restent hors du dépôt : placez votre CV dans `data/cv.json` (dossier ignoré par git).
@@ -29,7 +31,7 @@ resume-generator --data examples/cv.example.json --lang en --out output/cv-en.pd
 resume-generator --data data/cv.json --lang fr --out output/cv.pdf --accent '#059669'
 ```
 
-`npm run build --` lance la même commande sans installation globale.
+`npm run build --` lance la même commande sans installation globale. `resume-generator --version` affiche le numéro de version.
 
 `--lang` vaut `fr` ou `en`. `--accent` est optionnel (`#RRGGBB`). Sans lui, la couleur émeraude du CSS (`#059669`) est utilisée.
 
