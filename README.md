@@ -1,5 +1,7 @@
 # resume-generator
 
+Version 2.1.0.
+
 Un JSON par positionnement, un PDF en une colonne, lisible par les ATS. Le rendu passe par HTML et WeasyPrint. Les titres de section et les mois viennent de `i18n/fr.json` ou `i18n/en.json`.
 
 Les données personnelles restent hors du dépôt : placez votre CV dans `data/cv.json` (dossier ignoré par git).
@@ -29,7 +31,7 @@ resume-generator --data examples/cv.example.json --lang en --out output/cv-en.pd
 resume-generator --data data/cv.json --lang fr --out output/cv.pdf --accent '#059669'
 ```
 
-`npm run build --` lance la même commande sans installation globale.
+`npm run build --` lance la même commande sans installation globale. `resume-generator --version` affiche le numéro de version.
 
 `--lang` vaut `fr` ou `en`. `--accent` est optionnel (`#RRGGBB`). Sans lui, la couleur émeraude du CSS (`#059669`) est utilisée.
 
@@ -46,14 +48,14 @@ resume-generator --data data/cv-fullstack.json --lang en --out output/cv-fullsta
 
 ## Éditeur
 
-L'application (`app/`) réutilise `render(data, lang)` : l'aperçu est le même HTML et le même CSS que le PDF. Les variantes, la langue d'interface et le contenu restent dans le `localStorage` du navigateur. Il n'y a pas de compte.
+L'application (`app/`) reste sur Vite, Vue 3 et TypeScript. L'interface utilise shadcn-vue et Tailwind : trois volets (sections, édition, aperçu), ou trois onglets sur un écran étroit. L'accent émeraude ne sert que dans le CV, pas dans le chrome. L'aperçu réutilise `render(data, lang)` : c'est le même HTML et le même CSS que le PDF. Les variantes, la langue d'interface et le contenu restent dans le `localStorage` du navigateur. Il n'y a pas de compte.
 
 ```bash
 npm install --prefix app
 npm run app
 ```
 
-Ouvrir http://127.0.0.1:5173. Le serveur local (aperçu, validation, PDF) écoute sur http://127.0.0.1:8787. WeasyPrint est nécessaire pour « Exporter PDF ». « Imprimer » ouvre le dialogue du navigateur sur le même HTML.
+Ouvrir http://127.0.0.1:5173. Le serveur local (aperçu, validation, PDF) écoute sur http://127.0.0.1:8787. WeasyPrint est nécessaire pour « Exporter PDF ». « Exporter HTML » télécharge la même page, avec le CSS intégré. « Exporter Markdown » télécharge le même texte, sans mise en page. « Imprimer » ouvre le dialogue du navigateur sur le même HTML.
 
 ```bash
 npm run app:test
@@ -62,6 +64,23 @@ npm run app:e2e
 ```
 
 `npm run app:build` puis `node server/index.js` sert l'interface construite et l'API sur le port 8787.
+
+### Relecture
+
+« Améliorer avec l’IA » relit la section affichée, ou un poste dans Expériences. La relecture corrige la langue et clarifie le texte pour un ATS. Elle ne change pas le positionnement, n’ajoute pas de fait, de chiffre, d’employeur ou de date, et ne réordonne pas les entrées. Les chiffres manquants sont signalés dans l’analyse. Accepter applique la proposition (annulable), Refuser la jette.
+
+Il n’y a pas de champ de consigne en v1. Le serveur accepte déjà un `instruction` optionnel sur `POST /api/improve`, ignoré par l’interface, pour pouvoir en ajouter un plus tard.
+
+Le client est compatible OpenAI. Copier `.env.example` vers `.env` (non versionné). Sans réglage, le serveur parle à Ollama sur `http://127.0.0.1:11434` avec le modèle `llama3.2` : aucun secret à fournir. Les autres presets demandent une clé gratuite, lue seulement par le serveur :
+
+| `AI_PROVIDER` | Clé | Où la créer |
+|---|---|---|
+| `groq` | `GROQ_API_KEY` ou `AI_API_KEY` | https://console.groq.com/keys |
+| `openrouter` | `OPENROUTER_API_KEY` ou `AI_API_KEY` | https://openrouter.ai/keys (modèle `:free` par défaut) |
+| `gemini` | `GEMINI_API_KEY` ou `AI_API_KEY` | https://aistudio.google.com/apikey |
+| `ollama` | aucune | https://ollama.com |
+
+`AI_MODEL` et `AI_BASE_URL` remplacent le modèle et l’URL du preset.
 
 ## Données
 
@@ -81,10 +100,13 @@ Les dates de postes et de formation sont `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. Une 
 | Chemin | Rôle |
 |---|---|
 | `src/render.js` | `render(data, lang)` → HTML |
+| `src/markdown.js` | `toMarkdown(data, lang)` → Markdown |
 | `src/validate.js` | contrôle du JSON |
 | `scripts/build.js` | CLI `resume-generator` |
 | `templates/cv.html` | squelette une colonne |
 | `styles/cv.css` | mise en page ATS, accent émeraude |
 | `i18n/fr.json`, `i18n/en.json` | titres et mois |
 | `app/` | éditeur Vue |
-| `server/index.js` | aperçu, validation et PDF en local |
+| `server/index.js` | aperçu, validation, PDF, HTML, Markdown et relecture en local |
+| `server/ai/` | client OpenAI-compatible, prompt et garde-fous |
+| `.env.example` | fournisseur de modèle, sans secret |

@@ -3,6 +3,7 @@ const os = require('os');
 const path = require('path');
 const { validate } = require('../src/validate');
 const { render } = require('../src/render');
+const { toMarkdown } = require('../src/markdown');
 const { runWeasyPrint } = require('../src/weasyprint');
 
 function isObject(value) {
@@ -144,13 +145,30 @@ function buildPreview(data, lang, accent) {
   return { html, errors };
 }
 
-function buildPdf(data, lang, accent) {
+function requireValid(data) {
   const errors = validate(data);
   if (errors.length) {
     const error = new Error('JSON invalide');
     error.errors = errors;
     throw error;
   }
+}
+
+function buildHtml(data, lang, accent) {
+  requireValid(data);
+  return render(data, safeLang(lang), {
+    accent: safeAccent(accent),
+    inlineCss: true,
+  });
+}
+
+function buildMarkdown(data, lang) {
+  requireValid(data);
+  return toMarkdown(data, safeLang(lang));
+}
+
+function buildPdf(data, lang, accent) {
+  requireValid(data);
 
   const html = render(data, safeLang(lang), { accent: safeAccent(accent) });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rg-'));
@@ -170,5 +188,7 @@ module.exports = {
   safeAccent,
   safeLang,
   buildPreview,
+  buildHtml,
+  buildMarkdown,
   buildPdf,
 };

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUi } from '@/composables/useUi'
 import { useResumeStore } from '@/stores/resume'
 
@@ -11,6 +12,8 @@ const frame = ref<HTMLIFrameElement | null>(null)
 const scale = ref(1)
 const frameHeight = ref(Math.round(PAGE_WIDTH * 1.414))
 let observer: ResizeObserver | undefined
+
+const json = computed(() => JSON.stringify(store.active?.data ?? {}, null, 2))
 
 function measure() {
   const host = sheet.value
@@ -41,28 +44,38 @@ onUnmounted(() => observer?.disconnect())
 </script>
 
 <template>
-  <div class="preview-bar">
-    <h2 id="preview-heading">{{ t.previewPane }}</h2>
-    <p class="hint">{{ t.previewHint }}</p>
-  </div>
-  <p v-if="store.previewFailed" class="banner banner-error" role="status">{{ t.previewDown }}</p>
-  <p v-else-if="store.previewIssues" class="hint">{{ t.previewIncomplete }}</p>
-  <div ref="sheet" class="preview-sheet">
-    <p v-if="!store.previewHtml" class="empty">{{ t.loading }}</p>
-    <div
-      v-else
-      class="preview-scale"
-      :style="{ width: `${PAGE_WIDTH * scale}px`, height: `${frameHeight * scale}px` }"
-    >
-      <iframe
-        ref="frame"
-        class="preview-frame"
-        :title="t.previewTitle"
-        :srcdoc="store.previewHtml"
-        sandbox="allow-same-origin allow-modals"
-        :style="{ height: `${frameHeight}px`, transform: `scale(${scale})` }"
-        @load="measure"
-      />
+  <Tabs default-value="preview" class="min-h-0 flex-1 gap-0">
+    <div class="flex items-center justify-between gap-2 border-b px-3 py-2">
+      <h2 id="preview-heading" class="text-sm font-medium">{{ t.previewTitle }}</h2>
+      <TabsList>
+        <TabsTrigger value="preview">PDF</TabsTrigger>
+        <TabsTrigger value="json">JSON</TabsTrigger>
+      </TabsList>
     </div>
-  </div>
+    <p v-if="store.previewFailed" class="banner banner-error" role="status">{{ t.previewDown }}</p>
+    <p v-else-if="store.previewIssues" class="hint">{{ t.previewIncomplete }}</p>
+    <TabsContent value="preview" force-mount class="min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden">
+      <div ref="sheet" class="preview-sheet">
+        <p v-if="!store.previewHtml" class="empty">{{ t.loading }}</p>
+        <div
+          v-else
+          class="preview-scale"
+          :style="{ width: `${PAGE_WIDTH * scale}px`, height: `${frameHeight * scale}px` }"
+        >
+          <iframe
+            ref="frame"
+            class="preview-frame"
+            :title="t.previewTitle"
+            :srcdoc="store.previewHtml"
+            sandbox="allow-same-origin allow-modals"
+            :style="{ height: `${frameHeight}px`, transform: `scale(${scale})` }"
+            @load="measure"
+          />
+        </div>
+      </div>
+    </TabsContent>
+    <TabsContent value="json" class="min-h-0 flex-1 overflow-auto">
+      <pre class="json-view" aria-readonly="true">{{ json }}</pre>
+    </TabsContent>
+  </Tabs>
 </template>

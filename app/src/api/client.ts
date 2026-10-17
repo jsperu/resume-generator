@@ -50,6 +50,83 @@ export async function previewResume(data: Resume, lang: CvLang, accent: string):
   }
 }
 
+export interface AiAnalysis {
+  strengths: string[]
+  issues: string[]
+  atsGaps: string[]
+  missingMetrics: string[]
+}
+
+export interface AiStatus {
+  ready: boolean
+  provider: string
+  code: string | null
+}
+
+function asStrings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
+export async function fetchAiStatus(): Promise<AiStatus> {
+  const response = await fetch('/api/ai')
+  const payload = await readJson(response)
+  if (!response.ok) throw new ApiError(String(payload.error || 'ai'), response.status)
+  return {
+    ready: payload.ready === true,
+    provider: typeof payload.provider === 'string' ? payload.provider : '',
+    code: typeof payload.code === 'string' ? payload.code : null,
+  }
+}
+
+/**
+ * `instruction` is reserved for a future custom-instruction field. v1 does not send it.
+ */
+export async function improveSection(body: {
+  section: string
+  data: unknown
+  lang: CvLang
+  instruction?: string
+}): Promise<{ analysis: AiAnalysis, proposal: unknown }> {
+  const response = await fetch('/api/improve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const payload = await readJson(response)
+  if (!response.ok) {
+    throw new ApiError(String(payload.error || 'improve'), response.status)
+  }
+  const analysis = payload.analysis as Partial<AiAnalysis> | undefined
+  return {
+    analysis: {
+      strengths: asStrings(analysis?.strengths),
+      issues: asStrings(analysis?.issues),
+      atsGaps: asStrings(analysis?.atsGaps),
+      missingMetrics: asStrings(analysis?.missingMetrics),
+    },
+    proposal: payload.proposal,
+  }
+}
+
+export async function requestDocument(path: string, data: Resume, lang: CvLang, accent: string): Promise<Blob> {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data, lang, accent }),
+  })
+  if (!response.ok) {
+    let errors: string[] | undefined
+    try {
+      const payload = await response.json() as { errors?: string[] }
+      errors = Array.isArray(payload.errors) ? payload.errors : undefined
+    } catch {
+      errors = undefined
+    }
+    throw new ApiError(path, response.status, errors)
+  }
+  return response.blob()
+}
+
 export async function requestPdf(data: Resume, lang: CvLang, accent: string): Promise<Blob> {
   const response = await fetch('/api/pdf', {
     method: 'POST',

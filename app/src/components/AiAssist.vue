@@ -1,0 +1,206 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { ApiError, fetchAiStatus, improveSection } from '@/api/client'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { useBanner } from '@/composables/banner'
+import { useUi } from '@/composables/useUi'
+import { applyTextDiff, diffText, type TextDiff } from '@/lib/diff'
+import type { Resume } from '@/lib/cv'
+import { useResumeStore } from '@/stores/resume'
+
+const props = defineProps<{
+  section: 'profile' | 'tagline' | 'skills' | 'work' | 'workItem' | 'education' | 'certificates' | 'languages' | 'interests'
+  index?: number
+}>()
+
+const store = useResumeStore()
+const t = useUi()
+const { show } = useBanner()
+const open = ref(false)
+const phase = ref<'loading' | 'ready' | 'error' | 'nokey'>('loading')
+const errorText = ref('')
+const analysis = ref({ strengths: [] as string[], issues: [] as string[], atsGaps: [] as string[], missingMetrics: [] as string[] })
+const proposal = ref<unknown>(null)
+const source = ref<unknown>(null)
+const rows = ref<TextDiff[]>([])
+const selected = ref<string[]>([])
+
+const groups = computed(() => [
+  { key: 'strengths', title: t.value.strengths, items: analysis.value.strengths },
+  { key: 'issues', title: t.value.issues, items: analysis.value.issues },
+  { key: 'atsGaps', title: t.value.atsGaps, items: analysis.value.atsGaps },
+  { key: 'missingMetrics', title: t.value.missingMetrics, items: analysis.value.missingMetrics },
+])
+
+function readPayload(data: Resume): unknown {
+  if (props.section === 'profile') {
+    const { tagline, ...profile } = data.basics
+    void tagline
+    return profile
+  }
+  if (props.section === 'tagline') return { tagline: data.basics.tagline }
+  if (props.section === 'skills') return data.skills
+  if (props.section === 'work') return data.work
+  if (props.section === 'workItem') return data.work[props.index ?? 0]
+  if (props.section === 'education') return data.education
+  if (props.section === 'certificates') return data.certificates
+  if (props.section === 'languages') return data.languages
+  return data.interests
+}
+
+function writePayload(next: unknown) {
+  store.remember()
+  store.update((data) => {
+    if (props.section === 'profile' && next && typeof next === 'object') {
+      const tagline = data.basics.tagline
+      data.basics = { ...data.basics, ...(next as Resume['basics']), tagline }
+      return
+    }
+    if (props.section === 'tagline') {
+      data.basics.tagline = (next as { tagline: string }).tagline
+      return
+    }
+    if (props.section === 'skills') data.skills = next as Resume['skills']
+    else if (props.section === 'work') data.work = next as Resume['work']
+    else if (props.section === 'workItem' && props.index != null) data.work[props.index] = next as Resume['work'][number]
+    else if (props.section === 'education') data.education = next as Resume['education']
+    else if (props.section === 'certificates') data.certificates = next as Resume['certificates']
+    else if (props.section === 'languages') data.languages = next as Resume['languages']
+    else if (props.section === 'interests') data.interests = next as Resume['interests']
+  })
+}
+
+async function run() {
+  const current = store.active
+  if (!current) return
+  open.value = true
+  phase.value = 'loading'
+  errorText.value = ''
+  rows.value = []
+  proposal.value = null
+  try {
+    const status = await fetchAiStatus()
+    if (!status.ready) {
+      phase.value = 'nokey'
+      return
+    }
+    const payload = readPayload(current.data)
+    source.value = payload
+    // v1 sends no instruction. The client still accepts one for a later field.
+    const result = await improveSection({
+      section: props.section,
+      data: payload,
+      lang: current.lang,
+    })
+    analysis.value = result.analysis
+    proposal.value = result.proposal
+    rows.value = diffText(payload, result.proposal)
+    selected.value = rows.value.map((row) => row.path)
+    phase.value = 'ready'
+  } catch (error) {
+    phase.value = 'error'
+    errorText.value = error instanceof ApiError ? error.message : ''
+  }
+}
+
+function toggle(path: string, event: Event) {
+  const checked = (event.target as HTMLInputElement).checked
+  selected.value = checked
+    ? [...selected.value, path]
+    : selected.value.filter((item) => item !== path)
+}
+
+function accept() {
+  if (!proposal.value || !source.value) return
+  const chosen = new Set(selected.value)
+  const all = rows.value.length > 0 && rows.value.every((row) => chosen.has(row.path))
+  const next = rows.value.length === 0
+    ? proposal.value
+    : all
+      ? proposal.value
+      : applyTextDiff(source.value, proposal.value, chosen)
+  if (rows.value.length === 0) {
+    open.value = false
+    return
+  }
+  if (!all && chosen.size === 0) return
+  writePayload(next)
+  open.value = false
+  show({ tone: 'ok', title: t.value.aiApplied, errors: [] })
+}
+
+function decline() {
+  open.value = false
+}
+</script>
+
+<template>
+  <Button type="button" variant="outline" size="sm" :disabled="!store.active" @click="run">
+    {{ t.improve }}
+  </Button>
+
+  <Dialog v-model:open="open">
+    <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+      <DialogHeader>
+        <DialogTitle>{{ t.improveTitle }}</DialogTitle>
+        <DialogDescription>{{ t.aiScope }}</DialogDescription>
+      </DialogHeader>
+
+      <p v-if="phase === 'loading'" role="status">{{ t.aiLoading }}</p>
+
+      <div v-else-if="phase === 'nokey'" role="alert" class="stack">
+        <p>{{ t.aiMissingKey }}</p>
+        <p class="empty">{{ t.aiMissingKeyHelp }}</p>
+      </div>
+
+      <div v-else-if="phase === 'error'" role="alert" class="stack">
+        <p>{{ t.aiError }}</p>
+        <p v-if="errorText" class="empty">{{ errorText }}</p>
+        <Button type="button" variant="outline" size="sm" @click="run">{{ t.aiRetry }}</Button>
+      </div>
+
+      <div v-else class="stack">
+        <section :aria-label="t.analysis" class="stack">
+          <h3>{{ t.analysis }}</h3>
+          <div v-for="group in groups" :key="group.key">
+            <h4>{{ group.title }}</h4>
+            <p v-if="!group.items.length" class="empty">—</p>
+            <ul v-else class="ai-list">
+              <li v-for="item in group.items" :key="item">{{ item }}</li>
+            </ul>
+          </div>
+        </section>
+
+        <section :aria-label="t.changedFields" class="stack">
+          <h3>{{ t.changedFields }}</h3>
+          <p v-if="!rows.length" class="empty">{{ t.aiNoChanges }}</p>
+          <ul v-else class="ai-diff">
+            <li v-for="row in rows" :key="row.path">
+              <label class="check">
+                <input type="checkbox" :checked="selected.includes(row.path)" @change="toggle(row.path, $event)" />
+                <span>{{ row.path }}</span>
+              </label>
+              <div class="diff-grid">
+                <p><span class="diff-label">{{ t.before }}</span> {{ row.before || '—' }}</p>
+                <p><span class="diff-label">{{ t.after }}</span> {{ row.after || '—' }}</p>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <DialogFooter v-if="phase === 'ready'">
+        <Button type="button" variant="outline" @click="decline">{{ t.decline }}</Button>
+        <Button type="button" :disabled="rows.length > 0 && selected.length === 0" @click="accept">{{ t.accept }}</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+</template>

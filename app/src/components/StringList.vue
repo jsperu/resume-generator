@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useId } from 'vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { moveItem, reorderDirection } from '@/lib/cv'
 import { focusMovedItem } from '@/lib/focus'
 
@@ -15,13 +17,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ change: [string[]] }>()
 const legendId = useId()
-
-function edit(index: number, event: Event) {
-  const value = (event.target as HTMLInputElement).value
-  const next = props.items.slice()
-  next[index] = value
-  emit('change', next)
-}
 
 async function move(index: number, direction: -1 | 1) {
   emit('change', moveItem(props.items, index, direction))
@@ -44,7 +39,7 @@ function remove(index: number) {
   emit('change', props.items.filter((_, itemIndex) => itemIndex !== index))
 }
 
-function itemLabel(index: number, value: string) {
+function entryLabel(index: number, value: string) {
   return value.trim() || `${props.itemLabel} ${index + 1}`
 }
 </script>
@@ -60,17 +55,17 @@ function itemLabel(index: number, value: string) {
       @keydown="onKey($event, index)"
     >
       <div class="field">
-        <label class="visually-hidden" :for="`${focusPrefix}-input-${index}`">{{ itemLabel }} {{ index + 1 }}</label>
-        <input
+        <label class="sr-only" :for="`${focusPrefix}-input-${index}`">{{ itemLabel }} {{ index + 1 }}</label>
+        <Input
           :id="`${focusPrefix}-input-${index}`"
-          :value="item"
+          :model-value="item"
           :aria-describedby="legendId"
-          @input="edit(index, $event)"
+          @update:model-value="emit('change', props.items.map((current, itemIndex) => itemIndex === index ? String($event) : current))"
         />
       </div>
       <ItemToolbar
         :focus-id="`${focusPrefix}-${index}`"
-        :label="itemLabel(index, item)"
+        :label="entryLabel(index, item)"
         :can-up="index > 0"
         :can-down="index < items.length - 1"
         @up="move(index, -1)"
@@ -78,6 +73,6 @@ function itemLabel(index: number, value: string) {
         @remove="remove(index)"
       />
     </div>
-    <button type="button" class="btn" @click="add">{{ addLabel }}</button>
+    <Button type="button" variant="outline" size="sm" @click="add">{{ addLabel }}</Button>
   </div>
 </template>

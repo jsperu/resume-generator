@@ -89,4 +89,21 @@ describe('resume store', () => {
     expect(restored.activeId).toBe(id)
     expect(restored.active?.data.basics.name).toBe('Gardé')
   })
+
+  it('undoes the snapshot taken before an accepted review', () => {
+    const store = useResumeStore()
+    store.ensureLoaded()
+    store.createVariant('A', blankResume())
+    store.update((data) => {
+      data.basics.tagline = 'Avant'
+    })
+    store.remember()
+    store.update((data) => {
+      data.basics.tagline = 'Après'
+    })
+    expect(store.canUndo).toBe(true)
+    expect(store.undo()).toBe(true)
+    expect(store.active?.data.basics.tagline).toBe('Avant')
+    expect(store.canUndo).toBe(false)
+  })
 })

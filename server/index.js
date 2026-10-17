@@ -1,7 +1,7 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const { buildPdf, buildPreview } = require('./preview');
+const { buildHtml, buildMarkdown, buildPdf, buildPreview } = require('./preview');
 
 const root = path.join(__dirname, '..');
 const examplePath = path.join(root, 'examples', 'cv.example.json');
@@ -19,6 +19,17 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.map': 'application/json; charset=utf-8',
 };
+
+function sendFile(res, body, type, filename) {
+  const payload = Buffer.from(body);
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Disposition': `attachment; filename="${filename}"`,
+    'Content-Length': payload.length,
+    'Cache-Control': 'no-store',
+  });
+  res.end(payload);
+}
 
 function sendJson(res, status, body) {
   const payload = JSON.stringify(body);
@@ -129,7 +140,42 @@ async function handle(req, res) {
     return;
   }
 
-  if (req.method === 'POST' && (url.pathname === '/api/validate' || url.pathname === '/api/preview' || url.pathname === '/api/pdf')) {
+  if (req.method === 'GET' && url.pathname === '/api/ai') {
+    const { resolveConfig } = require('./ai/config');
+    const config = resolveConfig();
+    sendJson(res, 200, {
+      ready: Boolean(config.ok),
+      provider: config.provider,
+      code: config.ok ? null : config.code,
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/improve') {
+    const body = await readBody(req);
+    const { improveSection } = require('./ai/improve');
+    const result = await improveSection({
+      section: body.section,
+      data: body.data,
+      lang: body.lang === 'en' ? 'en' : 'fr',
+      instruction: typeof body.instruction === 'string' ? body.instruction : undefined,
+    });
+    if (!result.ok) {
+      const status = result.code === 'missing-key' || result.code === 'unknown-provider'
+        ? 503
+        : result.code === 'bad-request'
+          ? 400
+          : result.code === 'invalid-output'
+            ? 422
+            : 502;
+      sendJson(res, status, { error: result.error, code: result.code });
+      return;
+    }
+    sendJson(res, 200, { analysis: result.analysis, proposal: result.proposal });
+    return;
+  }
+
+  if (req.method === 'POST' && (url.pathname === '/api/validate' || url.pathname === '/api/preview' || url.pathname === '/api/pdf' || url.pathname === '/api/html' || url.pathname === '/api/markdown')) {
     const body = await readBody(req);
     if (url.pathname === '/api/validate') {
       const { validate } = require('../src/validate');
@@ -141,6 +187,14 @@ async function handle(req, res) {
       return;
     }
     try {
+      if (url.pathname === '/api/html') {
+        sendFile(res, buildHtml(body.data, body.lang, body.accent), 'text/html; charset=utf-8', 'cv.html');
+        return;
+      }
+      if (url.pathname === '/api/markdown') {
+        sendFile(res, buildMarkdown(body.data, body.lang), 'text/markdown; charset=utf-8', 'cv.md');
+        return;
+      }
       const pdf = buildPdf(body.data, body.lang, body.accent);
       res.writeHead(200, {
         'Content-Type': 'application/pdf',

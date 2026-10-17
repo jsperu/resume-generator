@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
-const { buildPdf, buildPreview, safeAccent } = require('./preview');
+const { buildHtml, buildMarkdown, buildPdf, buildPreview, safeAccent } = require('./preview');
 const { render } = require('../src/render');
 const { createServer } = require('./index');
 
@@ -54,6 +54,34 @@ test('buildPdf refuse un JSON invalide', () => {
   });
 });
 
+test('le HTML exporté embarque le CSS et l’accent', () => {
+  const html = buildHtml(example, 'fr', '#112233');
+  assert.match(html, /<style>/);
+  assert.match(html, /--accent:\s*#112233/);
+  assert.equal(html.includes('file:'), false);
+  assert.match(html, /Alex Fictive/);
+});
+
+test('le Markdown reprend les titres et les dates du CV', () => {
+  const markdown = buildMarkdown(example, 'fr');
+  assert.match(markdown, /^# Alex Fictive\n/);
+  assert.match(markdown, /## Compétences/);
+  assert.match(markdown, /\*\*Sample Skill\*\*/);
+  assert.match(markdown, /## Expérience professionnelle/);
+  assert.match(markdown, /Mar 2022 - Présent/);
+  assert.equal(markdown.includes('<html'), false);
+  assert.match(buildMarkdown(example, 'en'), /Mar 2022 - Present/);
+});
+
+test('HTML et Markdown refusent un JSON invalide', () => {
+  for (const build of [buildHtml, buildMarkdown]) {
+    assert.throws(() => build({ basics: {} }, 'fr'), (error) => {
+      assert.ok(error.errors.length > 0);
+      return true;
+    });
+  }
+});
+
 test('le serveur expose l’exemple, la validation et l’aperçu', async () => {
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -91,6 +119,33 @@ test('le serveur expose l’exemple, la validation et l’aperçu', async () => 
       body: '{',
     });
     assert.equal(broken.status, 400);
+
+    const html = await fetch(`${base}/api/html`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: example, lang: 'fr', accent: '#112233' }),
+    });
+    assert.equal(html.status, 200);
+    assert.match(html.headers.get('content-disposition'), /filename="cv\.html"/);
+    assert.match(await html.text(), /<style>/);
+
+    const markdown = await fetch(`${base}/api/markdown`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: example, lang: 'fr' }),
+    });
+    assert.equal(markdown.status, 200);
+    assert.match(markdown.headers.get('content-disposition'), /filename="cv\.md"/);
+    assert.match(await markdown.text(), /^# Alex Fictive/);
+
+    const refused = await fetch(`${base}/api/markdown`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: { basics: {} }, lang: 'fr' }),
+    });
+    const refusedBody = await refused.json();
+    assert.equal(refused.status, 422);
+    assert.ok(refusedBody.errors.length > 0);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }

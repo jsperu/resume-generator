@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AiAssist from '@/components/AiAssist.vue'
+import { Button } from '@/components/ui/button'
 import ItemToolbar from '@/components/ItemToolbar.vue'
 import SkillCategoryEditor from '@/components/sections/SkillCategoryEditor.vue'
 import { useUi } from '@/composables/useUi'
@@ -57,7 +59,10 @@ function onKey(event: KeyboardEvent, index: number) {
   <section v-if="store.active" class="card" aria-labelledby="skills-heading">
     <div class="card-head">
       <h2 id="skills-heading">{{ t.sections.skills }}</h2>
-      <button type="button" class="btn" @click="addCategory">{{ t.addCategory }}</button>
+      <div class="toolbar">
+        <AiAssist section="skills" />
+        <Button type="button" variant="outline" size="sm" @click="addCategory">{{ t.addCategory }}</Button>
+      </div>
     </div>
     <p v-if="!categories.length" class="empty">{{ t.emptySkills }}</p>
     <div v-for="(category, index) in categories" :key="category.name" @keydown="onKey($event, index)">

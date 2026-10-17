@@ -6,13 +6,16 @@ const path = require('path');
 const { validate } = require('../src/validate');
 const { render } = require('../src/render');
 const { runWeasyPrint } = require('../src/weasyprint');
+const { version } = require('../package.json');
 
 function parseArgs(argv) {
-  const args = { data: null, lang: null, out: null, accent: null, help: false };
+  const args = { data: null, lang: null, out: null, accent: null, help: false, version: false };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--help' || token === '-h') {
       args.help = true;
+    } else if (token === '--version' || token === '-V') {
+      args.version = true;
     } else if (token === '--data') {
       args.data = argv[++i];
     } else if (token === '--lang') {
@@ -38,6 +41,10 @@ Exemple :
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.version) {
+    console.log(version);
+    return;
+  }
   if (args.help) {
     printHelp();
     return;

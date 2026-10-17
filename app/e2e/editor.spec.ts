@@ -2,7 +2,31 @@ import { expect, test } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 
-test('édite l’exemple, refuse un JSON invalide et exporte le PDF', async ({ page }) => {
+test('édite l’exemple, refuse un JSON invalide et relit une section', async ({ page }) => {
+  await page.route('**/api/ai', async (route) => {
+    await route.fulfill({
+      json: { ready: true, provider: 'ollama', code: null },
+    })
+  })
+  await page.route('**/api/improve', async (route) => {
+    const body = route.request().postDataJSON() as { section?: string, data?: { tagline?: string }, instruction?: string }
+    expect(body.instruction).toBeUndefined()
+    const proposal = body.section === 'tagline'
+      ? { tagline: 'Fictional profile, not a real person' }
+      : body.data
+    await route.fulfill({
+      json: {
+        analysis: {
+          strengths: ['Clear fictional framing'],
+          issues: ['The tagline can be punctuated more clearly'],
+          atsGaps: ['Prefer a concise headline'],
+          missingMetrics: ['No measurable outcome is stated'],
+        },
+        proposal,
+      },
+    })
+  })
+
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
 
@@ -16,13 +40,27 @@ test('édite l’exemple, refuse un JSON invalide et exporte le PDF', async ({ p
   await page.getByLabel('Nom complet').fill('Camille Martin')
   await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
 
+  const screenshotDir = process.env.SCREENSHOT_DIR
+  if (screenshotDir) {
+    fs.mkdirSync(screenshotDir, { recursive: true })
+    await page.screenshot({ path: path.join(screenshotDir, 'editor-3pane.png'), fullPage: false })
+  }
+
+  await page.getByRole('button', { name: 'Expériences', exact: true }).click()
+  await page.getByRole('tab', { name: 'Earlier Role' }).click()
   await page.getByRole('button', { name: 'Monter Earlier Role' }).click()
   await expect(frame.locator('h3').first()).toHaveText('Earlier Role')
-  await expect(page.getByLabel('Poste').first()).toHaveValue('Earlier Role')
+  await expect(page.getByLabel('Poste', { exact: true })).toHaveValue('Earlier Role')
   await page.getByRole('button', { name: 'Descendre Earlier Role' }).focus()
   await expect(page.getByRole('button', { name: 'Descendre Earlier Role' })).toBeFocused()
   await page.getByRole('button', { name: 'Descendre Earlier Role' }).click()
   await expect(frame.locator('h3').first()).toHaveText('Example Role')
+
+  if (screenshotDir) {
+    await page.getByRole('tab', { name: 'Earlier Role' }).click()
+    await page.screenshot({ path: path.join(screenshotDir, 'editor-experience-tabs.png'), fullPage: false })
+    await page.getByRole('tab', { name: 'Example Role' }).click()
+  }
 
   await page.locator('input[type="file"]').setInputFiles({
     name: 'bad.json',
@@ -30,54 +68,65 @@ test('édite l’exemple, refuse un JSON invalide et exporte le PDF', async ({ p
     buffer: Buffer.from('{"basics":{"name":"Nope"}}'),
   })
   await expect(page.getByRole('alert')).toContainText('basics.label')
-  await expect(page.getByLabel('Nom complet')).toHaveValue('Camille Martin')
+  await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
   await page.getByRole('button', { name: 'Fermer' }).click()
 
-  await page.getByLabel('Langue du CV').selectOption('en')
+  await page.getByRole('button', { name: 'Langue du CV' }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(frame.getByRole('heading', { level: 2, name: 'Skills', exact: true })).toBeVisible()
-  await page.getByLabel('Langue du CV').selectOption('fr')
+  await page.getByRole('button', { name: 'Langue du CV' }).click()
+  await page.getByRole('menuitemradio', { name: 'Français' }).click()
   await expect(frame.getByRole('heading', { level: 2, name: 'Compétences', exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'EN', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Variant', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: 'New', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'FR', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Nouveau', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Variante', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: 'Nouveau', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
 
-  await expect(page.getByRole('checkbox', { name: 'Poste en cours' }).first()).toBeChecked()
-  await expect(page.getByRole('checkbox', { name: 'Poste en cours' }).nth(1)).not.toBeChecked()
+  await page.getByRole('button', { name: 'Expériences', exact: true }).click()
+  await page.getByRole('tab', { name: 'Example Role' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Poste en cours' })).toBeChecked()
+  await page.getByRole('tab', { name: 'Earlier Role' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Poste en cours' })).not.toBeChecked()
+  await page.getByRole('button', { name: 'Formation', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Formation en cours' })).not.toBeChecked()
 
+  await page.getByRole('button', { name: 'Couleur d’accent' }).click()
   await page.locator('#accent-hex').fill('#b45309')
   await page.locator('#accent-hex').blur()
   await expect.poll(() => frame.locator('.title').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(180, 83, 9)')
   await page.locator('#accent-hex').fill('#059669')
   await page.locator('#accent-hex').blur()
   await expect.poll(() => frame.locator('.title').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(5, 150, 105)')
+  await page.keyboard.press('Escape')
 
+  await page.getByRole('button', { name: 'Profil et contact', exact: true }).click()
+  await expect(page.getByLabel('Nom complet')).toHaveValue('Camille Martin')
   await page.locator('#editor').evaluate((el) => { el.scrollTop = 0 })
-  await page.evaluate(() => window.scrollTo(0, 0))
 
-  const screenshotDir = process.env.SCREENSHOT_DIR
   if (screenshotDir) {
-    fs.mkdirSync(screenshotDir, { recursive: true })
-    await page.screenshot({ path: path.join(screenshotDir, 'editor-desktop.png'), fullPage: false })
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.screenshot({ path: path.join(screenshotDir, 'editor-mobile.png'), fullPage: false })
-    await page.getByRole('button', { name: 'Aperçu', pressed: false }).click()
+    await expect(page.getByRole('tab', { name: 'Éditer' })).toBeVisible()
+    await page.screenshot({ path: path.join(screenshotDir, 'editor-mobile-tabs.png'), fullPage: false })
+    await page.getByRole('tab', { name: 'Aperçu' }).click()
     await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
-    await page.screenshot({ path: path.join(screenshotDir, 'editor-mobile-preview.png'), fullPage: false })
-    await page.getByRole('button', { name: 'Éditer', pressed: false }).click()
+    await page.getByRole('tab', { name: 'Éditer' }).click()
     await expect(page.getByLabel('Nom complet')).toBeVisible()
     await page.setViewportSize({ width: 1440, height: 900 })
   } else {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.getByRole('button', { name: 'Aperçu', pressed: false }).click()
+    await page.getByRole('tab', { name: 'Aperçu' }).click()
     await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
-    await page.getByRole('button', { name: 'Éditer', pressed: false }).click()
+    await page.getByRole('tab', { name: 'Éditer' }).click()
     await expect(page.getByLabel('Nom complet')).toBeVisible()
     await page.setViewportSize({ width: 1440, height: 900 })
   }
 
+  await expect(page.getByLabel('Nom complet')).toBeVisible()
   await page.evaluate(() => {
     const iframe = document.querySelector('iframe')
     if (!iframe?.contentWindow) return
@@ -85,11 +134,41 @@ test('édite l’exemple, refuse un JSON invalide et exporte le PDF', async ({ p
       ;(window as Window & { __printed?: boolean }).__printed = true
     }
   })
-  await page.getByRole('button', { name: 'Imprimer' }).click()
+  await page.getByRole('button', { name: 'Fichiers' }).click()
+  await page.getByRole('menuitem', { name: 'Imprimer' }).click()
   await expect.poll(() => page.evaluate(() => (window as Window & { __printed?: boolean }).__printed)).toBe(true)
 
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Exporter PDF' }).click()
+  await page.getByRole('button', { name: 'Fichiers' }).click()
+  await page.getByRole('menuitem', { name: 'Exporter PDF' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('cv.pdf')
+
+  const htmlDownloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Fichiers' }).click()
+  await page.getByRole('menuitem', { name: 'Exporter HTML' }).click()
+  expect((await htmlDownloadPromise).suggestedFilename()).toBe('cv.html')
+
+  const markdownDownloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Fichiers' }).click()
+  await page.getByRole('menuitem', { name: 'Exporter Markdown' }).click()
+  expect((await markdownDownloadPromise).suggestedFilename()).toBe('cv.md')
+
+  await page.getByRole('button', { name: 'Accroche', exact: true }).click()
+  await page.getByRole('button', { name: 'Améliorer avec l’IA' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('No measurable outcome is stated')).toBeVisible()
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  if (screenshotDir) {
+    await page.screenshot({ path: path.join(screenshotDir, 'editor-ai-diff.png'), fullPage: false })
+  }
+  const tagline = page.getByRole('textbox', { name: 'Accroche', exact: true })
+  await dialog.getByRole('button', { name: 'Refuser' }).click()
+  await expect(tagline).toHaveValue('Fictional profile — not a real person')
+
+  await page.getByRole('button', { name: 'Améliorer avec l’IA' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Accepter' }).click()
+  await expect(tagline).toHaveValue('Fictional profile, not a real person')
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click()
+  await expect(tagline).toHaveValue('Fictional profile — not a real person')
 })
