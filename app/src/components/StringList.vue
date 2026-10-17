@@ -39,7 +39,7 @@ function remove(index: number) {
   emit('change', props.items.filter((_, itemIndex) => itemIndex !== index))
 }
 
-function itemLabel(index: number, value: string) {
+function entryLabel(index: number, value: string) {
   return value.trim() || `${props.itemLabel} ${index + 1}`
 }
 </script>
@@ -55,7 +55,7 @@ function itemLabel(index: number, value: string) {
       @keydown="onKey($event, index)"
     >
       <div class="field">
-        <label class="visually-hidden" :for="`${focusPrefix}-input-${index}`">{{ itemLabel }} {{ index + 1 }}</label>
+        <label class="sr-only" :for="`${focusPrefix}-input-${index}`">{{ itemLabel }} {{ index + 1 }}</label>
         <Input
           :id="`${focusPrefix}-input-${index}`"
           :model-value="item"
@@ -65,7 +65,7 @@ function itemLabel(index: number, value: string) {
       </div>
       <ItemToolbar
         :focus-id="`${focusPrefix}-${index}`"
-        :label="itemLabel(index, item)"
+        :label="entryLabel(index, item)"
         :can-up="index > 0"
         :can-down="index < items.length - 1"
         @up="move(index, -1)"
