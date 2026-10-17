@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AiAssist from '@/components/AiAssist.vue'
+import { Button } from '@/components/ui/button'
 import Field from '@/components/Field.vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
 import StringList from '@/components/StringList.vue'
@@ -60,7 +62,10 @@ function label(index: number) {
   <section v-if="store.active" class="card" aria-labelledby="interests-heading">
     <div class="card-head">
       <h2 id="interests-heading">{{ t.sections.interests }}</h2>
-      <button type="button" class="btn" @click="addItem">{{ t.addInterest }}</button>
+      <div class="toolbar">
+        <AiAssist section="interests" />
+        <Button type="button" variant="outline" size="sm" @click="addItem">{{ t.addInterest }}</Button>
+      </div>
     </div>
     <p v-if="!items.length" class="empty">{{ t.emptyInterests }}</p>
     <article v-for="(item, index) in items" :key="itemKey(item)" class="entry" @keydown="onKey($event, index)">

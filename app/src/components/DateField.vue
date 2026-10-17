@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 const props = defineProps<{
   label: string
@@ -10,30 +12,30 @@ const emit = defineEmits<{ 'update:modelValue': [string] }>()
 const id = useId()
 const monthInput = computed(() => props.modelValue === '' || /^\d{4}-\d{2}$/.test(props.modelValue))
 
-function onInput(event: Event) {
-  emit('update:modelValue', (event.target as HTMLInputElement).value)
+function onUpdate(value: string | number) {
+  emit('update:modelValue', String(value))
 }
 </script>
 
 <template>
   <div class="field">
-    <label :for="id">{{ label }}</label>
-    <input
+    <Label :for="id">{{ label }}</Label>
+    <Input
       v-if="monthInput"
       :id="id"
       type="month"
-      :value="modelValue"
-      @input="onInput"
+      :model-value="modelValue"
+      @update:model-value="onUpdate"
     />
-    <input
+    <Input
       v-else
       :id="id"
       type="text"
       inputmode="numeric"
       spellcheck="false"
       autocomplete="off"
-      :value="modelValue"
-      @input="onInput"
+      :model-value="modelValue"
+      @update:model-value="onUpdate"
     />
   </div>
 </template>

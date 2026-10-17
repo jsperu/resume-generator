@@ -58,7 +58,7 @@ jobs:
           echo "/tmp/weasy/bin" >> "$GITHUB_PATH"
 
       - name: Tests du serveur
-        run: node --test server/preview.test.js
+        run: node --test server/preview.test.js server/ai.test.js
 
       - name: Installer l’éditeur
         run: npm ci --prefix app

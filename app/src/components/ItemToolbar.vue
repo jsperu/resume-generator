@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
 import { useUi } from '@/composables/useUi'
 
 defineProps<{
@@ -15,31 +16,14 @@ const t = useUi()
 
 <template>
   <div :id="focusId" class="toolbar" role="group" :aria-label="label" tabindex="-1">
-    <button
-      type="button"
-      class="btn"
-      :disabled="!canUp"
-      :aria-label="`${t.moveUp} ${label}`"
-      @click="$emit('up')"
-    >
+    <Button type="button" variant="outline" size="sm" :disabled="!canUp" :aria-label="`${t.moveUp} ${label}`" @click="$emit('up')">
       {{ t.moveUp }}
-    </button>
-    <button
-      type="button"
-      class="btn"
-      :disabled="!canDown"
-      :aria-label="`${t.moveDown} ${label}`"
-      @click="$emit('down')"
-    >
+    </Button>
+    <Button type="button" variant="outline" size="sm" :disabled="!canDown" :aria-label="`${t.moveDown} ${label}`" @click="$emit('down')">
       {{ t.moveDown }}
-    </button>
-    <button
-      type="button"
-      class="btn btn-danger"
-      :aria-label="`${t.remove} ${label}`"
-      @click="$emit('remove')"
-    >
+    </Button>
+    <Button type="button" variant="destructive" size="sm" :aria-label="`${t.remove} ${label}`" @click="$emit('remove')">
       {{ t.remove }}
-    </button>
+    </Button>
   </div>
 </template>

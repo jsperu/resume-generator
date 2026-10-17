@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useId } from 'vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { moveItem, reorderDirection } from '@/lib/cv'
 import { focusMovedItem } from '@/lib/focus'
 
@@ -15,13 +17,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ change: [string[]] }>()
 const legendId = useId()
-
-function edit(index: number, event: Event) {
-  const value = (event.target as HTMLInputElement).value
-  const next = props.items.slice()
-  next[index] = value
-  emit('change', next)
-}
 
 async function move(index: number, direction: -1 | 1) {
   emit('change', moveItem(props.items, index, direction))
@@ -61,11 +56,11 @@ function itemLabel(index: number, value: string) {
     >
       <div class="field">
         <label class="visually-hidden" :for="`${focusPrefix}-input-${index}`">{{ itemLabel }} {{ index + 1 }}</label>
-        <input
+        <Input
           :id="`${focusPrefix}-input-${index}`"
-          :value="item"
+          :model-value="item"
           :aria-describedby="legendId"
-          @input="edit(index, $event)"
+          @update:model-value="emit('change', props.items.map((current, itemIndex) => itemIndex === index ? String($event) : current))"
         />
       </div>
       <ItemToolbar
@@ -78,6 +73,6 @@ function itemLabel(index: number, value: string) {
         @remove="remove(index)"
       />
     </div>
-    <button type="button" class="btn" @click="add">{{ addLabel }}</button>
+    <Button type="button" variant="outline" size="sm" @click="add">{{ addLabel }}</Button>
   </div>
 </template>

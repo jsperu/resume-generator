@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { Button } from '@/components/ui/button'
 import Field from '@/components/Field.vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
 import { useUi } from '@/composables/useUi'
@@ -159,6 +160,6 @@ function skillLabel(skill: string, index: number) {
         @remove="removeSkill(skillIndex)"
       />
     </div>
-    <button type="button" class="btn" @click="addSkill">{{ t.addSkill }}</button>
+    <Button type="button" variant="outline" size="sm" @click="addSkill">{{ t.addSkill }}</Button>
   </article>
 </template>

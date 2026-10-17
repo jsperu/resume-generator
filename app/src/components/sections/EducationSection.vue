@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import AiAssist from '@/components/AiAssist.vue'
 import DateField from '@/components/DateField.vue'
 import Field from '@/components/Field.vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
 import StringList from '@/components/StringList.vue'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUi } from '@/composables/useUi'
 import { currentMonth, itemKey, moveItem, reorderDirection, type EducationItem } from '@/lib/cv'
 import { focusMovedItem } from '@/lib/focus'
@@ -12,6 +15,12 @@ import { useResumeStore } from '@/stores/resume'
 const store = useResumeStore()
 const t = useUi()
 const items = computed(() => store.active?.data.education ?? [])
+const activeTab = ref('0')
+
+watch(items, (list) => {
+  const max = Math.max(list.length - 1, 0)
+  if (Number(activeTab.value) > max) activeTab.value = String(max)
+})
 
 function addItem() {
   store.update((data) => {
@@ -24,12 +33,14 @@ function addItem() {
       courses: [],
     })
   })
+  activeTab.value = String(Math.max((store.active?.data.education.length ?? 1) - 1, 0))
 }
 
 async function move(index: number, direction: -1 | 1) {
   store.update((data) => {
     data.education = moveItem(data.education, index, direction)
   })
+  activeTab.value = String(index + direction)
   await focusMovedItem(`education-${index + direction}`)
 }
 
@@ -77,10 +88,20 @@ function label(item: EducationItem, index: number) {
   <section v-if="store.active" class="card" aria-labelledby="education-heading">
     <div class="card-head">
       <h2 id="education-heading">{{ t.sections.education }}</h2>
-      <button type="button" class="btn" @click="addItem">{{ t.addEducation }}</button>
+      <div class="toolbar">
+        <AiAssist section="education" />
+        <Button type="button" variant="outline" size="sm" @click="addItem">{{ t.addEducation }}</Button>
+      </div>
     </div>
     <p v-if="!items.length" class="empty">{{ t.emptyEducation }}</p>
-    <article v-for="(item, index) in items" :key="itemKey(item)" class="entry" @keydown="onKey($event, index)">
+    <Tabs v-else v-model="activeTab">
+      <TabsList class="h-auto flex-wrap justify-start">
+        <TabsTrigger v-for="(item, index) in items" :key="itemKey(item)" :value="String(index)">
+          {{ label(item, index) }}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent v-for="(item, index) in items" :key="`${itemKey(item)}-panel`" :value="String(index)">
+    <article class="entry" @keydown="onKey($event, index)">
       <div class="grid-2">
         <Field :label="t.fields.studyType" :model-value="item.studyType || ''" @update:model-value="setField(index, 'studyType', $event)" />
         <Field :label="t.fields.area" :model-value="item.area || ''" @update:model-value="setField(index, 'area', $event)" />
@@ -120,5 +141,7 @@ function label(item: EducationItem, index: number) {
         @remove="remove(index)"
       />
     </article>
+      </TabsContent>
+    </Tabs>
   </section>
 </template>

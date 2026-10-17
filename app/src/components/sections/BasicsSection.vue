@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AiAssist from '@/components/AiAssist.vue'
+import { Button } from '@/components/ui/button'
 import Field from '@/components/Field.vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
 import { useUi } from '@/composables/useUi'
@@ -11,7 +13,7 @@ const store = useResumeStore()
 const t = useUi()
 const basics = computed(() => store.active?.data.basics)
 
-function setField<K extends 'name' | 'label' | 'tagline' | 'email' | 'phone' | 'url' | 'summary'>(key: K, value: string) {
+function setField<K extends 'name' | 'label' | 'email' | 'phone' | 'url' | 'summary'>(key: K, value: string) {
   store.update((data) => {
     data.basics[key] = value
   })
@@ -65,12 +67,12 @@ function profileLabel(profile: Profile, index: number) {
   <section v-if="basics" class="card" aria-labelledby="basics-heading">
     <div class="card-head">
       <h2 id="basics-heading">{{ t.sections.basics }}</h2>
+      <AiAssist section="profile" />
     </div>
     <div class="grid-2">
       <Field :label="t.fields.name" :model-value="basics.name" autocomplete="name" @update:model-value="setField('name', $event)" />
       <Field :label="t.fields.label" :model-value="basics.label" autocomplete="organization-title" @update:model-value="setField('label', $event)" />
     </div>
-    <Field :label="t.fields.tagline" :model-value="basics.tagline" @update:model-value="setField('tagline', $event)" />
     <div class="grid-2">
       <Field :label="t.fields.email" type="email" :model-value="basics.email" autocomplete="email" :spellcheck="false" @update:model-value="setField('email', $event)" />
       <Field :label="t.fields.phone" type="tel" :model-value="basics.phone" autocomplete="tel" :spellcheck="false" @update:model-value="setField('phone', $event)" />
@@ -106,7 +108,7 @@ function profileLabel(profile: Profile, index: number) {
           @remove="removeProfile(index)"
         />
       </article>
-      <button type="button" class="btn" @click="addProfile">{{ t.addProfile }}</button>
+      <Button type="button" variant="outline" size="sm" @click="addProfile">{{ t.addProfile }}</Button>
     </div>
 
     <Field :label="t.fields.summary" :model-value="basics.summary" multiline @update:model-value="setField('summary', $event)" />

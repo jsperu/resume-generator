@@ -129,6 +129,41 @@ async function handle(req, res) {
     return;
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/ai') {
+    const { resolveConfig } = require('./ai/config');
+    const config = resolveConfig();
+    sendJson(res, 200, {
+      ready: Boolean(config.ok),
+      provider: config.provider,
+      code: config.ok ? null : config.code,
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/improve') {
+    const body = await readBody(req);
+    const { improveSection } = require('./ai/improve');
+    const result = await improveSection({
+      section: body.section,
+      data: body.data,
+      lang: body.lang === 'en' ? 'en' : 'fr',
+      instruction: typeof body.instruction === 'string' ? body.instruction : undefined,
+    });
+    if (!result.ok) {
+      const status = result.code === 'missing-key' || result.code === 'unknown-provider'
+        ? 503
+        : result.code === 'bad-request'
+          ? 400
+          : result.code === 'invalid-output'
+            ? 422
+            : 502;
+      sendJson(res, status, { error: result.error, code: result.code });
+      return;
+    }
+    sendJson(res, 200, { analysis: result.analysis, proposal: result.proposal });
+    return;
+  }
+
   if (req.method === 'POST' && (url.pathname === '/api/validate' || url.pathname === '/api/preview' || url.pathname === '/api/pdf')) {
     const body = await readBody(req);
     if (url.pathname === '/api/validate') {

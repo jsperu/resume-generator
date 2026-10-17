@@ -52,6 +52,7 @@ export const useResumeStore = defineStore('resume', () => {
   const previewHtml = ref('')
   const previewFailed = ref(false)
   const previewIssues = ref(0)
+  const history = ref<{ id: string, data: Resume }[]>([])
 
   const active = computed(() => variants.value.find((variant) => variant.id === activeId.value) ?? null)
 
@@ -165,6 +166,22 @@ export const useResumeStore = defineStore('resume', () => {
     return true
   }
 
+  function remember() {
+    const current = active.value
+    if (!current) return
+    history.value = [...history.value, { id: current.id, data: cloneResume(current.data) }].slice(-30)
+  }
+
+  function undo() {
+    const current = active.value
+    const entry = history.value.at(-1)
+    if (!current || !entry || entry.id !== current.id) return false
+    history.value = history.value.slice(0, -1)
+    current.data = entry.data
+    current.updatedAt = new Date().toISOString()
+    return true
+  }
+
   function update(mutator: (data: Resume) => void) {
     const current = active.value
     if (!current) return
@@ -226,6 +243,10 @@ export const useResumeStore = defineStore('resume', () => {
     previewHtml,
     previewFailed,
     previewIssues,
+    canUndo: computed(() => {
+      const entry = history.value.at(-1)
+      return Boolean(entry && entry.id === activeId.value)
+    }),
     ensureLoaded,
     seedExample,
     createVariant,
@@ -237,6 +258,8 @@ export const useResumeStore = defineStore('resume', () => {
     setCvLang,
     setAccent,
     update,
+    remember,
+    undo,
     importResume,
     enablePreview,
   }

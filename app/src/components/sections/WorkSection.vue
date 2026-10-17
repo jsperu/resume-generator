@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import AiAssist from '@/components/AiAssist.vue'
 import DateField from '@/components/DateField.vue'
 import Field from '@/components/Field.vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
 import StringList from '@/components/StringList.vue'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUi } from '@/composables/useUi'
 import { currentMonth, itemKey, moveItem, reorderDirection, type WorkItem } from '@/lib/cv'
 import { focusMovedItem } from '@/lib/focus'
@@ -12,6 +15,12 @@ import { useResumeStore } from '@/stores/resume'
 const store = useResumeStore()
 const t = useUi()
 const jobs = computed(() => store.active?.data.work ?? [])
+const activeTab = ref('0')
+
+watch(jobs, (items) => {
+  const max = Math.max(items.length - 1, 0)
+  if (Number(activeTab.value) > max) activeTab.value = String(max)
+})
 
 function blankJob(): WorkItem {
   return {
@@ -29,12 +38,14 @@ function addJob() {
   store.update((data) => {
     data.work.push(blankJob())
   })
+  activeTab.value = String(Math.max((store.active?.data.work.length ?? 1) - 1, 0))
 }
 
 async function moveJob(index: number, direction: -1 | 1) {
   store.update((data) => {
     data.work = moveItem(data.work, index, direction)
   })
+  activeTab.value = String(index + direction)
   await focusMovedItem(`work-${index + direction}`)
 }
 
@@ -88,10 +99,20 @@ function jobLabel(job: WorkItem, index: number) {
   <section v-if="store.active" class="card" aria-labelledby="work-heading">
     <div class="card-head">
       <h2 id="work-heading">{{ t.sections.work }}</h2>
-      <button type="button" class="btn" @click="addJob">{{ t.addWork }}</button>
+      <div class="toolbar">
+        <AiAssist section="work" />
+        <Button type="button" variant="outline" size="sm" @click="addJob">{{ t.addWork }}</Button>
+      </div>
     </div>
     <p v-if="!jobs.length" class="empty">{{ t.emptyWork }}</p>
-    <article v-for="(job, index) in jobs" :key="itemKey(job)" class="entry" @keydown="onKey($event, index)">
+    <Tabs v-else v-model="activeTab">
+      <TabsList class="h-auto flex-wrap justify-start">
+        <TabsTrigger v-for="(job, index) in jobs" :key="itemKey(job)" :value="String(index)">
+          {{ jobLabel(job, index) }}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent v-for="(job, index) in jobs" :key="`${itemKey(job)}-panel`" :value="String(index)">
+    <article class="entry" @keydown="onKey($event, index)">
       <div class="grid-2">
         <Field :label="t.fields.position" :model-value="job.position" @update:model-value="setJob(index, 'position', $event)" />
         <Field :label="t.fields.company" :model-value="job.name" @update:model-value="setJob(index, 'name', $event)" />
@@ -122,6 +143,7 @@ function jobLabel(job: WorkItem, index: number) {
         :focus-prefix="`work-${index}-hl`"
         @change="setHighlights(index, $event)"
       />
+      <AiAssist section="workItem" :index="index" />
       <ItemToolbar
         :focus-id="`work-${index}`"
         :label="jobLabel(job, index)"
@@ -132,5 +154,7 @@ function jobLabel(job: WorkItem, index: number) {
         @remove="removeJob(index)"
       />
     </article>
+      </TabsContent>
+    </Tabs>
   </section>
 </template>
