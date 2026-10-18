@@ -3,7 +3,9 @@
  * Les champs standards suivent JSON Resume (basics, work, education,
  * certificates, languages, interests). Deux extensions locales sont exigées :
  * basics.tagline et skills.categories. Le tableau skills du schéma officiel
- * n'est pas rendu.
+ * est refusé ici ; l'éditeur et la CLI le convertissent via src/normalize.js.
+ * Les coordonnées (téléphone, e-mail, site, adresse) sont facultatives :
+ * absentes ou vides, elles ne laissent aucune trace dans le rendu.
  */
 
 const DATE_RE = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
@@ -56,25 +58,27 @@ function validate(data) {
     errors.push('basics doit être un objet.');
   } else {
     if (!isString(basics.name) || !basics.name.trim()) errors.push('basics.name est requis.');
-    if (!isString(basics.label) || !basics.label.trim()) errors.push('basics.label est requis.');
+    if (!isString(basics.label)) errors.push('basics.label doit être une chaîne.');
     if (!isString(basics.tagline)) {
       errors.push('basics.tagline est requis (extension locale : une ligne sous le titre).');
     }
     if (!isString(basics.summary)) errors.push('basics.summary est requis.');
-    if (!isString(basics.email)) errors.push('basics.email est requis.');
-    if (!isString(basics.phone)) errors.push('basics.phone est requis.');
-    if (!isString(basics.url)) errors.push('basics.url est requis.');
+    if (basics.email !== undefined && !isString(basics.email)) errors.push('basics.email doit être une chaîne (facultatif).');
+    if (basics.phone !== undefined && !isString(basics.phone)) errors.push('basics.phone doit être une chaîne (facultatif).');
+    if (basics.url !== undefined && !isString(basics.url)) errors.push('basics.url doit être une chaîne (facultatif).');
 
-    if (!isObject(basics.location)) {
-      errors.push('basics.location doit être un objet.');
-    } else {
-      if (!isString(basics.location.postalCode)) errors.push('basics.location.postalCode est requis.');
-      if (!isString(basics.location.city)) errors.push('basics.location.city est requis.');
-      if (basics.location.region !== undefined && !isString(basics.location.region)) {
-        errors.push('basics.location.region doit être une chaîne.');
-      }
-      if (basics.location.countryCode !== undefined && !isString(basics.location.countryCode)) {
-        errors.push('basics.location.countryCode doit être une chaîne.');
+    if (basics.location !== undefined) {
+      if (!isObject(basics.location)) {
+        errors.push('basics.location doit être un objet.');
+      } else {
+        if (basics.location.postalCode !== undefined && !isString(basics.location.postalCode)) errors.push('basics.location.postalCode doit être une chaîne (facultatif).');
+        if (basics.location.city !== undefined && !isString(basics.location.city)) errors.push('basics.location.city doit être une chaîne (facultatif).');
+        if (basics.location.region !== undefined && !isString(basics.location.region)) {
+          errors.push('basics.location.region doit être une chaîne.');
+        }
+        if (basics.location.countryCode !== undefined && !isString(basics.location.countryCode)) {
+          errors.push('basics.location.countryCode doit être une chaîne.');
+        }
       }
     }
 
@@ -126,7 +130,7 @@ function validate(data) {
       }
       if (!isString(job.position) || !job.position.trim()) errors.push(`${label}.position est requis.`);
       if (!isString(job.name) || !job.name.trim()) errors.push(`${label}.name (société) est requis.`);
-      if (!isString(job.location)) errors.push(`${label}.location est requis.`);
+      if (job.location !== undefined && !isString(job.location)) errors.push(`${label}.location doit être une chaîne (facultatif).`);
       checkDate(job.startDate, `${label}.startDate`, errors);
       checkDate(job.endDate, `${label}.endDate`, errors, { allowEmpty: true });
       if (job.summary !== undefined && !isString(job.summary)) errors.push(`${label}.summary doit être une chaîne.`);

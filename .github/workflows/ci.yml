@@ -2,7 +2,15 @@ name: resume-generator
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+
+# Un push de plus sur la même branche/PR annule le run précédent :
+# une seule exécution à jour, plus de doublons push + pull_request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   resume-generator:
@@ -58,7 +66,7 @@ jobs:
           echo "/tmp/weasy/bin" >> "$GITHUB_PATH"
 
       - name: Tests du serveur
-        run: node --test server/preview.test.js server/ai.test.js
+        run: npm test
 
       - name: Installer l’éditeur
         run: npm ci --prefix app

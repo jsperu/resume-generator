@@ -42,7 +42,6 @@ function withDefaults(input) {
   Object.entries(rawCategories).forEach(([name, items]) => {
     categories[name] = asStringList(items);
   });
-  if (Object.keys(categories).length === 0) categories[' '] = [];
 
   const profiles = Array.isArray(basics.profiles)
     ? basics.profiles.filter(isObject).map((profile) => ({

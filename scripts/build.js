@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { validate } = require('../src/validate');
+const { normalizeResume, describeRepairs } = require('../src/normalize');
 const { render } = require('../src/render');
 const { runWeasyPrint } = require('../src/weasyprint');
 const { version } = require('../package.json');
@@ -62,7 +63,18 @@ function main() {
     throw new Error('--accent doit être un hexadécimal #RRGGBB.');
   }
 
-  const data = JSON.parse(fs.readFileSync(args.data, 'utf8'));
+  const raw = JSON.parse(fs.readFileSync(args.data, 'utf8'));
+  const { data, repairs, errors: fatal } = normalizeResume(raw, { lang: args.lang });
+  if (fatal.length) {
+    const messages = fatal.map((error) => (error.code === 'root'
+      ? 'La racine doit être un objet JSON.'
+      : 'Aucune section de CV reconnue (basics, work, education, skills…).'));
+    throw new Error(`JSON invalide :\n- ${messages.join('\n- ')}`);
+  }
+  if (repairs.length) {
+    console.error(`Adaptations :\n- ${describeRepairs(repairs).join('\n- ')}`);
+  }
+
   const errors = validate(data);
   if (errors.length) {
     throw new Error(`JSON invalide :\n- ${errors.join('\n- ')}`);

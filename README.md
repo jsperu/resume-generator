@@ -91,9 +91,22 @@ Deux extensions locales sont exigées :
 - `basics.tagline` : ligne sous le titre.
 - `skills.categories` : objet `nom de catégorie → [compétences]`, rendu `Catégorie : a, b, c`. `skills.expert` est optionnel et met en gras les libellés strictement identiques.
 
-Le tableau `skills` du schéma JSON Resume n'est pas accepté. Les autres blocs du schéma (`projects`, `volunteer`, `awards`…) sont ignorés s'ils sont présents.
+Le tableau `skills` du schéma JSON Resume est converti automatiquement à l'import (voir ci-dessous). Les autres blocs du schéma (`projects`, `volunteer`, `awards`…) ne sont pas rendus ; l'import les signale puis les écarte.
 
 Les dates de postes et de formation sont `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. Une date de fin vide devient « Présent » ou « Present ».
+
+### Importer un JSON Resume
+
+« Importer JSON » accepte un fichier au schéma JSON Resume standard. Quand une adaptation est nécessaire, une fenêtre la liste avant d'appliquer :
+
+- tableau `skills` converti en catégories : `name` devient la catégorie, `keywords` les compétences ; les entrées sans `keywords` sont regroupées par niveau ;
+- `basics.tagline` absente : déduite de la localisation ;
+- dates `01/2020`, `janvier 2020` ou `2020-1` ramenées à `AAAA` ou `AAAA-MM` ;
+- niveaux `Expert` repris dans `skills.expert` (mise en gras) ;
+- `work.company` repris comme société (société), `degree` comme diplôme ;
+- blocs non rendus (`projects`, `awards`…) signalés puis ignorés.
+
+Seul un fichier sans section de CV reconnue est refusé. La CLI applique la même conversion : `resume-generator --data cv-jsonresume.json --lang fr --out output/cv.pdf`.
 
 ## Fichiers
 
@@ -101,12 +114,13 @@ Les dates de postes et de formation sont `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. Une 
 |---|---|
 | `src/render.js` | `render(data, lang)` → HTML |
 | `src/markdown.js` | `toMarkdown(data, lang)` → Markdown |
+| `src/normalize.js` | adaptation JSON Resume → format local |
 | `src/validate.js` | contrôle du JSON |
 | `scripts/build.js` | CLI `resume-generator` |
 | `templates/cv.html` | squelette une colonne |
 | `styles/cv.css` | mise en page ATS, accent émeraude |
 | `i18n/fr.json`, `i18n/en.json` | titres et mois |
 | `app/` | éditeur Vue |
-| `server/index.js` | aperçu, validation, PDF, HTML, Markdown et relecture en local |
+| `server/index.js` | aperçu, import, validation, PDF, HTML, Markdown et relecture en local |
 | `server/ai/` | client OpenAI-compatible, prompt et garde-fous |
 | `.env.example` | fournisseur de modèle, sans secret |

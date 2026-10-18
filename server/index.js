@@ -15,6 +15,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.woff2': 'font/woff2',
   '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.map': 'application/json; charset=utf-8',
@@ -172,6 +173,13 @@ async function handle(req, res) {
       return;
     }
     sendJson(res, 200, { analysis: result.analysis, proposal: result.proposal });
+    return;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/import') {
+    const body = await readBody(req);
+    const { normalizeResume } = require('../src/normalize');
+    sendJson(res, 200, normalizeResume(body.data, { lang: body.lang === 'en' ? 'en' : 'fr' }));
     return;
   }
 
