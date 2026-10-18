@@ -11,7 +11,8 @@
     "app": "node scripts/dev-app.js",
     "app:build": "npm run build --prefix app",
     "app:test": "npm test --prefix app",
-    "app:e2e": "npm run test:e2e --prefix app"
+    "app:e2e": "npm run test:e2e --prefix app",
+    "test": "node --test server/ai.test.js server/preview.test.js src/normalize.test.js"
   },
   "license": "MIT",
   "engines": {

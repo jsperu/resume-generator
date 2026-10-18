@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Moon, PanelLeft, Sun } from '@lucide/vue'
 import { inject, onMounted, ref, watch } from 'vue'
-import { ApiError, fetchExample, requestDocument, requestPdf, validateResume } from '@/api/client'
+import { ApiError, adaptResume, fetchExample, requestDocument, requestPdf, validateResume } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -27,6 +27,7 @@ import { useBanner } from '@/composables/banner'
 import { useShell } from '@/composables/shell'
 import { useUi } from '@/composables/useUi'
 import { blankResume, normalizeAccent, type Resume } from '@/lib/cv'
+import { describeIssues, describeRepairs } from '@/lib/import'
 import { saveBlob } from '@/lib/download'
 import { useResumeStore } from '@/stores/resume'
 
@@ -44,6 +45,10 @@ const renameOpen = ref(false)
 const renameDraft = ref('')
 const deleteOpen = ref(false)
 const exampleOpen = ref(false)
+const importOpen = ref(false)
+const importRepairs = ref<string[]>([])
+const importPending = ref<Resume | null>(null)
+const importIssues = ref<string[]>([])
 
 const active = () => store.active
 
@@ -172,6 +177,23 @@ function onPrint() {
   if (!printPreview()) show({ tone: 'error', title: t.value.pdfFail, errors: [] })
 }
 
+function applyImport(data: Resume, issues: string[]) {
+  store.remember()
+  store.importResume(data)
+  show({
+    tone: 'ok',
+    title: t.value.importOk,
+    errors: issues.length ? [t.value.importer.remaining, ...issues] : [],
+  })
+}
+
+function confirmImport() {
+  const data = importPending.value
+  importOpen.value = false
+  importPending.value = null
+  if (data) applyImport(data, importIssues.value)
+}
+
 async function onImport(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -185,13 +207,21 @@ async function onImport(event: Event) {
     return
   }
   try {
-    const errors = await validateResume(parsed)
-    if (errors.length) {
-      show({ tone: 'error', title: t.value.importInvalid, errors })
+    const adapted = await adaptResume(parsed, active()?.lang ?? 'fr')
+    if (adapted.errors.length) {
+      show({ tone: 'error', title: t.value.importInvalid, errors: describeIssues(adapted.errors, t.value) })
       return
     }
-    store.importResume(parsed as Resume)
-    show({ tone: 'ok', title: t.value.importOk, errors: [] })
+    const issues = await validateResume(adapted.data).catch(() => [] as string[])
+    const lines = describeRepairs(adapted.repairs, t.value)
+    if (lines.length) {
+      importRepairs.value = lines
+      importIssues.value = issues
+      importPending.value = adapted.data
+      importOpen.value = true
+      return
+    }
+    applyImport(adapted.data, issues)
   } catch {
     show({ tone: 'error', title: t.value.networkError, errors: [] })
   }
@@ -350,6 +380,22 @@ async function onImport(event: Event) {
         <DialogFooter>
           <Button type="button" variant="outline" @click="exampleOpen = false">{{ t.cancel }}</Button>
           <Button type="button" @click="onExample">{{ t.confirmExample }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="importOpen">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{{ t.importer.title }}</DialogTitle>
+          <DialogDescription>{{ t.importer.body }}</DialogDescription>
+        </DialogHeader>
+        <ul class="repairs">
+          <li v-for="line in importRepairs" :key="line">{{ line }}</li>
+        </ul>
+        <DialogFooter>
+          <Button type="button" variant="outline" @click="importOpen = false">{{ t.cancel }}</Button>
+          <Button type="button" @click="confirmImport">{{ t.importer.confirm }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

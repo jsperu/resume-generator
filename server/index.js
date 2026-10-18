@@ -175,6 +175,13 @@ async function handle(req, res) {
     return;
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/import') {
+    const body = await readBody(req);
+    const { normalizeResume } = require('../src/normalize');
+    sendJson(res, 200, normalizeResume(body.data, { lang: body.lang === 'en' ? 'en' : 'fr' }));
+    return;
+  }
+
   if (req.method === 'POST' && (url.pathname === '/api/validate' || url.pathname === '/api/preview' || url.pathname === '/api/pdf' || url.pathname === '/api/html' || url.pathname === '/api/markdown')) {
     const body = await readBody(req);
     if (url.pathname === '/api/validate') {

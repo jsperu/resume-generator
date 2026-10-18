@@ -65,9 +65,28 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await page.locator('input[type="file"]').setInputFiles({
     name: 'bad.json',
     mimeType: 'application/json',
-    buffer: Buffer.from('{"basics":{"name":"Nope"}}'),
+    buffer: Buffer.from('{"foo":"bar"}'),
   })
-  await expect(page.getByRole('alert')).toContainText('basics.label')
+  await expect(page.getByRole('alert')).toContainText('aucune section de CV')
+  await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
+  await page.getByRole('button', { name: 'Fermer' }).click()
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'cv-json-resume.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      $schema: 'https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json',
+      basics: { name: 'Jeanne Importée', label: 'Développeuse', location: { city: 'Lille' } },
+      skills: [{ name: 'Front-End', level: 'Expert', keywords: ['Vue.js'] }],
+      work: [{ name: 'ACME', position: 'Dev', location: 'Lille', startDate: '2017-01', endDate: '' }],
+    })),
+  })
+  const importDialog = page.getByRole('dialog')
+  await expect(importDialog.getByText('Adaptations proposées')).toBeVisible()
+  await expect(importDialog.getByText(/tableau JSON Resume converti en 1 catégorie/)).toBeVisible()
+  await importDialog.getByRole('button', { name: 'Importer' }).click()
+  await expect(frame.getByRole('heading', { level: 1, name: 'Jeanne Importée' })).toBeVisible()
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click()
   await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
   await page.getByRole('button', { name: 'Fermer' }).click()
 

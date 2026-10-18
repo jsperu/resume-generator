@@ -36,6 +36,27 @@ export const messages = {
     importInvalid: 'Import refusé : le fichier n’est pas un CV valide.',
     invalidJson: 'Le fichier n’est pas du JSON.',
     importOk: 'CV importé dans la variante courante.',
+    importer: {
+      title: 'Adaptations proposées',
+      body: 'Ce fichier suit le schéma JSON Resume. Les adaptations suivantes seront appliquées pour l’ouvrir dans l’éditeur.',
+      confirm: 'Importer',
+      jsonResume: () => 'Format JSON Resume détecté : converti au format de l’éditeur.',
+      skillsArray: (count: number) => `Compétences : tableau JSON Resume converti en ${count} catégorie${count > 1 ? 's' : ''}.`,
+      skillsLevels: (count: number, items: string[]) => `Niveaux du fichier (${items.join(', ')}) : ${count} compétence${count > 1 ? 's' : ''} « Expert » mise${count > 1 ? 's' : ''} en avant.`,
+      dateNormalized: (count: number) => `${count} date${count > 1 ? 's' : ''} reformatée${count > 1 ? 's' : ''} en AAAA ou AAAA-MM.`,
+      taglineDerived: () => 'Accroche absente : déduite de la localisation.',
+      taglineMissing: () => 'Accroche absente : à compléter.',
+      nameMissing: () => 'Nom absent : à compléter.',
+      locationString: () => 'Localisation en texte libre : reprise comme ville.',
+      workCompany: (count: number) => `${count} poste${count > 1 ? 's' : ''} avec « company » repris comme société.`,
+      ignoredSections: (items: string[]) => `Sections non rendues, ignorées : ${items.join(', ')}.`,
+      other: (code: string) => `Adaptation « ${code} ».`,
+      remaining: 'À compléter avant l’export :',
+      issues: {
+        root: 'La racine du fichier doit être un objet JSON.',
+        notResume: 'Le fichier ne contient aucune section de CV reconnue.',
+      },
+    },
     exampleLoaded: 'Exemple fictif chargé.',
     pdfFail: 'PDF indisponible. Imprimez l’aperçu, ou installez WeasyPrint pour le serveur local.',
     pdfOk: 'PDF téléchargé.',
@@ -202,6 +223,27 @@ export const messages = {
     importInvalid: 'Import refused: the file is not a valid CV.',
     invalidJson: 'The file is not JSON.',
     importOk: 'CV imported into the current variant.',
+    importer: {
+      title: 'Proposed adaptations',
+      body: 'This file follows the JSON Resume schema. The following adaptations will be applied to open it in the editor.',
+      confirm: 'Import',
+      jsonResume: () => 'JSON Resume format detected: converted to the editor format.',
+      skillsArray: (count: number) => `Skills: JSON Resume array converted into ${count} categor${count > 1 ? 'ies' : 'y'}.`,
+      skillsLevels: (count: number, items: string[]) => `File levels (${items.join(', ')}): ${count} “Expert” skill${count > 1 ? 's' : ''} highlighted.`,
+      dateNormalized: (count: number) => `${count} date${count > 1 ? 's' : ''} reformatted as YYYY or YYYY-MM.`,
+      taglineDerived: () => 'Missing tagline: derived from the location.',
+      taglineMissing: () => 'Missing tagline: to be filled in.',
+      nameMissing: () => 'Missing name: to be filled in.',
+      locationString: () => 'Free-text location: used as the city.',
+      workCompany: (count: number) => `${count} role${count > 1 ? 's' : ''} using “company” mapped to the employer.`,
+      ignoredSections: (items: string[]) => `Sections that are not rendered, ignored: ${items.join(', ')}.`,
+      other: (code: string) => `Adaptation “${code}”.`,
+      remaining: 'To fill in before export:',
+      issues: {
+        root: 'The file root must be a JSON object.',
+        notResume: 'The file contains no recognised CV section.',
+      },
+    },
     exampleLoaded: 'Fictional example loaded.',
     pdfFail: 'PDF unavailable. Print the preview, or install WeasyPrint for the local server.',
     pdfOk: 'PDF downloaded.',
@@ -333,5 +375,11 @@ export const messages = {
   },
 } as const
 
+type Widen<T> = T extends string
+  ? string
+  : T extends (...args: infer A) => infer R
+    ? (...args: A) => R
+    : { [K in keyof T]: Widen<T[K]> }
+
 export type UiLang = keyof typeof messages
-export type Messages = (typeof messages)['fr']
+export type Messages = Widen<(typeof messages)['fr']>

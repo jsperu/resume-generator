@@ -1,4 +1,5 @@
 import type { CvLang, Resume } from '@/lib/cv'
+import type { AdaptedResume, ImportIssue, Repair } from '@/lib/import'
 
 export class ApiError extends Error {
   status: number
@@ -34,6 +35,51 @@ export async function validateResume(data: unknown): Promise<string[]> {
     throw new ApiError(String(payload.error || 'validate'), response.status, payload.errors as string[] | undefined)
   }
   return Array.isArray(payload.errors) ? payload.errors.filter((item): item is string => typeof item === 'string') : []
+}
+
+function asRepairs(value: unknown): Repair[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const code = (item as { code?: unknown }).code
+    if (typeof code !== 'string') return []
+    const count = (item as { count?: unknown }).count
+    const items = (item as { items?: unknown }).items
+    return [{
+      code,
+      ...(typeof count === 'number' ? { count } : {}),
+      ...(Array.isArray(items) ? { items: items.filter((entry): entry is string => typeof entry === 'string') } : {}),
+    }]
+  })
+}
+
+function asIssues(value: unknown): ImportIssue[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const code = (item as { code?: unknown }).code
+    return typeof code === 'string' ? [{ code }] : []
+  })
+}
+
+/**
+ * Adapte un fichier JSON Resume au format de l’éditeur, ou signale pourquoi
+ * il est inutilisable. Le serveur renvoie les adaptations et non le refus sec.
+ */
+export async function adaptResume(data: unknown, lang: CvLang): Promise<AdaptedResume> {
+  const response = await fetch('/api/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ data, lang }),
+  })
+  const payload = await readJson(response)
+  if (!response.ok) throw new ApiError('import', response.status)
+  return {
+    data: (payload.data ?? {}) as Resume,
+    source: typeof payload.source === 'string' ? payload.source : 'unknown',
+    repairs: asRepairs(payload.repairs),
+    errors: asIssues(payload.errors),
+  }
 }
 
 export async function previewResume(data: Resume, lang: CvLang, accent: string): Promise<{ html: string, errors: string[] }> {

@@ -3,7 +3,7 @@
  * Les champs standards suivent JSON Resume (basics, work, education,
  * certificates, languages, interests). Deux extensions locales sont exigées :
  * basics.tagline et skills.categories. Le tableau skills du schéma officiel
- * n'est pas rendu.
+ * est refusé ici ; l'éditeur et la CLI le convertissent via src/normalize.js.
  */
 
 const DATE_RE = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
@@ -56,7 +56,7 @@ function validate(data) {
     errors.push('basics doit être un objet.');
   } else {
     if (!isString(basics.name) || !basics.name.trim()) errors.push('basics.name est requis.');
-    if (!isString(basics.label) || !basics.label.trim()) errors.push('basics.label est requis.');
+    if (!isString(basics.label)) errors.push('basics.label doit être une chaîne.');
     if (!isString(basics.tagline)) {
       errors.push('basics.tagline est requis (extension locale : une ligne sous le titre).');
     }

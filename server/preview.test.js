@@ -104,6 +104,36 @@ test('le serveur expose l’exemple, la validation et l’aperçu', async () => 
     const invalidBody = await invalid.json();
     assert.ok(invalidBody.errors.some((error) => error.includes('skills')));
 
+    const adapted = await fetch(`${base}/api/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lang: 'fr',
+        data: {
+          basics: { name: 'Jean', location: { city: 'Lille' } },
+          skills: [{ name: 'Front-End', level: 'Expert', keywords: ['Vue.js'] }],
+          work: [{ name: 'Decathlon', position: 'Dev', location: 'Lille', startDate: '01/2017' }],
+        },
+      }),
+    });
+    const adaptedBody = await adapted.json();
+    assert.equal(adapted.status, 200);
+    assert.deepEqual(adaptedBody.errors, []);
+    assert.equal(adaptedBody.source, 'json-resume');
+    assert.deepEqual(adaptedBody.data.skills.categories, { 'Front-End': ['Vue.js'] });
+    assert.equal(adaptedBody.data.work[0].startDate, '2017-01');
+    assert.deepEqual(adaptedBody.data.basics.tagline, 'Lille');
+    assert.ok(adaptedBody.repairs.some((repair) => repair.code === 'skills-array'));
+
+    const refusedImport = await fetch(`${base}/api/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: { foo: 'bar' } }),
+    });
+    const refusedImportBody = await refusedImport.json();
+    assert.equal(refusedImport.status, 200);
+    assert.deepEqual(refusedImportBody.errors, [{ code: 'not-resume' }]);
+
     const preview = await fetch(`${base}/api/preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
