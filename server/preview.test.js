@@ -4,6 +4,7 @@ const path = require('path');
 const test = require('node:test');
 const { buildHtml, buildMarkdown, buildPdf, buildPreview, safeAccent } = require('./preview');
 const { render } = require('../src/render');
+const { validate } = require('../src/validate');
 const { createServer } = require('./index');
 
 const example = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'cv.example.json'), 'utf8'));
@@ -60,6 +61,60 @@ test('le HTML exporté embarque le CSS et l’accent', () => {
   assert.match(html, /--accent:\s*#112233/);
   assert.equal(html.includes('file:'), false);
   assert.match(html, /Alex Fictive/);
+});
+
+test('les champs facultatifs vides ne laissent ni séparateur ni bloc vide', () => {
+  const partial = JSON.parse(JSON.stringify(example));
+  partial.basics.phone = '';
+  partial.basics.email = '';
+  partial.basics.url = '';
+  partial.basics.location.postalCode = '';
+  partial.work[0].location = '';
+  partial.certificates[0].issuer = '';
+  partial.languages[0].fluency = '';
+
+  assert.deepEqual(validate(partial), []);
+
+  const html = buildHtml(partial, 'fr');
+  // Contact : ville puis lien LinkedIn, sans séparateur fantôme.
+  assert.ok(html.includes('<p class="contact-info">Example City | <a href="https://www.linkedin.com/in/example">LinkedIn : www.linkedin.com/in/example</a></p>'));
+  assert.ok(!html.includes('|  |'));
+  // Expérience : société puis période, sans trou pour le lieu vide.
+  assert.ok(html.includes('<p class="job-meta"><span class="company">Fictional GmbH</span> | <span class="job-period">'));
+  // Certificat : nom puis date, sans séparateur pour l’émetteur vide.
+  assert.ok(html.includes('<p class="cert-name">Fictional certificate | <span class="cert-date">2019</span></p>'));
+  // Langue : nom seul, sans « : » pour le niveau vide.
+  assert.ok(html.includes('<p class="language-item"><span class="language-name">Example language</span></p>'));
+});
+
+test('une section entièrement vide disparaît du rendu', () => {
+  const draft = JSON.parse(JSON.stringify(example));
+  draft.skills.categories = {};
+  draft.work = [];
+  const preview = buildPreview(draft, 'fr');
+  // Le CSS inliné contient des commentaires français : on vérifie les balises rendues.
+  assert.ok(!preview.html.includes('<section class="section skills-section">'));
+  assert.ok(!preview.html.includes('<h2 class="section-title">Compétences</h2>'));
+  assert.ok(!preview.html.includes('<h2 class="section-title">Expérience professionnelle</h2>'));
+});
+
+test('un CV réduit au nom ne montre aucun bloc fantôme', () => {
+  const preview = buildPreview({ basics: { name: 'Seul Nom' }, skills: { categories: {} }, work: [] }, 'fr');
+  assert.ok(preview.html.includes('Seul Nom'));
+  assert.ok(!preview.html.includes('class="contact-info"'));
+  assert.ok(!preview.html.includes('class="title"'));
+  assert.ok(!preview.html.includes('class="tagline"'));
+  assert.ok(!preview.html.includes('class="summary"'));
+});
+
+test('validate accepte les coordonnées absentes', () => {
+  const partial = JSON.parse(JSON.stringify(example));
+  delete partial.basics.phone;
+  delete partial.basics.email;
+  delete partial.basics.url;
+  delete partial.basics.location;
+  delete partial.work[0].location;
+  assert.deepEqual(validate(partial), []);
 });
 
 test('le Markdown reprend les titres et les dates du CV', () => {
