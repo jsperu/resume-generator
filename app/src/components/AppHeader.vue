@@ -169,6 +169,10 @@ async function onExportPdf() {
       show({ tone: 'error', title: t.value.exportBlocked, errors: error.errors })
       return
     }
+    if (printPreview()) {
+      show({ tone: 'ok', title: t.value.pdfFallback, errors: [] })
+      return
+    }
     show({ tone: 'error', title: t.value.pdfFail, errors: [] })
   }
 }
