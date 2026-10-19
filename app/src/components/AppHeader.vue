@@ -30,7 +30,7 @@ import { useScreen } from '@/composables/screen'
 import { useShell } from '@/composables/shell'
 import { useTheme } from '@/composables/theme'
 import { useUi } from '@/composables/useUi'
-import { blankResume, normalizeAccent, type Resume } from '@/lib/cv'
+import { blankResume, CV_THEMES, DEFAULT_THEME, isCvTheme, normalizeAccent, type Resume } from '@/lib/cv'
 import { saveBlob } from '@/lib/download'
 import { DEFAULT_ACCENT, useResumeStore } from '@/stores/resume'
 
@@ -62,7 +62,7 @@ watch(() => store.active?.accent, (value) => {
 }, { immediate: true })
 
 function onNew() {
-  store.createVariant(t.value.newName, blankResume(), active()?.lang ?? 'fr', active()?.accent ?? DEFAULT_ACCENT)
+  store.createVariant(t.value.newName, blankResume(), active()?.lang ?? 'fr', active()?.accent ?? DEFAULT_ACCENT, active()?.theme ?? DEFAULT_THEME)
 }
 
 function onDuplicate() {
@@ -120,6 +120,10 @@ function setVariant(value: unknown) {
   if (typeof value === 'string') store.setActive(value)
 }
 
+function setTheme(value: unknown) {
+  if (isCvTheme(value)) store.setTheme(value)
+}
+
 async function onExportJson() {
   const data = active()?.data
   if (!data) return
@@ -140,7 +144,7 @@ async function onExportDocument(path: string, filename: string, okTitle: string)
   const current = active()
   if (!current) return
   try {
-    const blob = await requestDocument(path, current.data, current.lang, current.accent)
+    const blob = await requestDocument(path, current.data, current.lang, current.accent, current.theme)
     saveBlob(blob, filename)
     show({ tone: 'ok', title: okTitle, errors: [] })
   } catch (error) {
@@ -156,7 +160,7 @@ async function onExportPdf() {
   const current = active()
   if (!current) return
   try {
-    const blob = await requestPdf(current.data, current.lang, current.accent)
+    const blob = await requestPdf(current.data, current.lang, current.accent, current.theme)
     saveBlob(blob, 'cv.pdf')
     show({ tone: 'ok', title: t.value.pdfOk, errors: [] })
   } catch (error) {
@@ -279,6 +283,21 @@ async function onImport(event: Event) {
             />
             <p v-if="accentInvalid" id="accent-error" class="field-error">{{ t.accentInvalid }}</p>
           </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu v-if="store.active">
+        <DropdownMenuTrigger as-child>
+          <Button type="button" variant="outline" size="sm" :aria-label="t.theme">
+            {{ t.themes[store.active.theme] }}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuRadioGroup :model-value="store.active.theme" @update:model-value="setTheme">
+            <DropdownMenuRadioItem v-for="id in CV_THEMES" :key="id" :value="id">
+              {{ t.themes[id] }}
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 

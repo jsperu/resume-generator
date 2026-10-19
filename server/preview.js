@@ -5,6 +5,7 @@ const { validate } = require('../src/validate');
 const { render } = require('../src/render');
 const { toMarkdown } = require('../src/markdown');
 const { runWeasyPrint } = require('../src/weasyprint');
+const { safeTheme } = require('../src/themes');
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -135,10 +136,11 @@ function decoratePreview(html) {
   return html.replace('</head>', `${extra}</head>`);
 }
 
-function buildPreview(data, lang, accent) {
+function buildPreview(data, lang, accent, theme) {
   const errors = validate(data);
   const html = decoratePreview(render(withDefaults(data), safeLang(lang), {
     accent: safeAccent(accent),
+    theme: safeTheme(theme),
     inlineCss: true,
   }));
   return { html, errors };
@@ -153,10 +155,11 @@ function requireValid(data) {
   }
 }
 
-function buildHtml(data, lang, accent) {
+function buildHtml(data, lang, accent, theme) {
   requireValid(data);
   return render(data, safeLang(lang), {
     accent: safeAccent(accent),
+    theme: safeTheme(theme),
     inlineCss: true,
   });
 }
@@ -166,10 +169,10 @@ function buildMarkdown(data, lang) {
   return toMarkdown(data, safeLang(lang));
 }
 
-function buildPdf(data, lang, accent) {
+function buildPdf(data, lang, accent, theme) {
   requireValid(data);
 
-  const html = render(data, safeLang(lang), { accent: safeAccent(accent) });
+  const html = render(data, safeLang(lang), { accent: safeAccent(accent), theme: safeTheme(theme) });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rg-'));
   const htmlPath = path.join(dir, 'cv.html');
   const pdfPath = path.join(dir, 'cv.pdf');

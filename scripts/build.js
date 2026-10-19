@@ -7,10 +7,11 @@ const { validate } = require('../src/validate');
 const { normalizeResume, describeRepairs } = require('../src/normalize');
 const { render } = require('../src/render');
 const { runWeasyPrint } = require('../src/weasyprint');
+const { THEMES } = require('../src/themes');
 const { version } = require('../package.json');
 
 function parseArgs(argv) {
-  const args = { data: null, lang: null, out: null, accent: null, help: false, version: false };
+  const args = { data: null, lang: null, out: null, accent: null, theme: null, help: false, version: false };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--help' || token === '-h') {
@@ -25,6 +26,8 @@ function parseArgs(argv) {
       args.out = argv[++i];
     } else if (token === '--accent') {
       args.accent = argv[++i];
+    } else if (token === '--theme') {
+      args.theme = argv[++i];
     } else {
       throw new Error(`Argument inconnu : ${token}`);
     }
@@ -34,7 +37,7 @@ function parseArgs(argv) {
 
 function printHelp() {
   console.log(`Usage :
-  resume-generator --data <fichier.json> --lang fr|en --out <fichier.pdf> [--accent #RRGGBB]
+  resume-generator --data <fichier.json> --lang fr|en --out <fichier.pdf> [--accent #RRGGBB] [--theme ${THEMES.join('|')}]
 
 Exemple :
   resume-generator --data examples/cv.example.json --lang fr --out output/cv-fr.pdf`);
@@ -62,6 +65,9 @@ function main() {
   if (args.accent && !/^#[0-9a-fA-F]{6}$/.test(args.accent)) {
     throw new Error('--accent doit être un hexadécimal #RRGGBB.');
   }
+  if (args.theme && !THEMES.includes(args.theme)) {
+    throw new Error(`--theme doit être : ${THEMES.join(', ')}.`);
+  }
 
   const raw = JSON.parse(fs.readFileSync(args.data, 'utf8'));
   const { data, repairs, errors: fatal } = normalizeResume(raw, { lang: args.lang });
@@ -80,7 +86,7 @@ function main() {
     throw new Error(`JSON invalide :\n- ${errors.join('\n- ')}`);
   }
 
-  const html = render(data, args.lang, { accent: args.accent || undefined });
+  const html = render(data, args.lang, { accent: args.accent || undefined, theme: args.theme || undefined });
   const htmlPath = path.join(os.tmpdir(), `cv-${process.pid}-${Date.now()}.html`);
   fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true });
   fs.writeFileSync(htmlPath, html, 'utf8');

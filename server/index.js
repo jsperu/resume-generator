@@ -212,19 +212,19 @@ async function handle(req, res) {
       return;
     }
     if (url.pathname === '/api/preview') {
-      sendJson(res, 200, buildPreview(body.data, body.lang, body.accent));
+      sendJson(res, 200, buildPreview(body.data, body.lang, body.accent, body.theme));
       return;
     }
     try {
       if (url.pathname === '/api/html') {
-        sendFile(res, buildHtml(body.data, body.lang, body.accent), 'text/html; charset=utf-8', 'cv.html');
+        sendFile(res, buildHtml(body.data, body.lang, body.accent, body.theme), 'text/html; charset=utf-8', 'cv.html');
         return;
       }
       if (url.pathname === '/api/markdown') {
         sendFile(res, buildMarkdown(body.data, body.lang), 'text/markdown; charset=utf-8', 'cv.md');
         return;
       }
-      const pdf = buildPdf(body.data, body.lang, body.accent);
+      const pdf = buildPdf(body.data, body.lang, body.accent, body.theme);
       res.writeHead(200, {
         'Content-Type': 'application/pdf',
         'Content-Disposition': 'attachment; filename="cv.pdf"',

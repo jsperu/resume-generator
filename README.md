@@ -77,6 +77,19 @@ npm run app:e2e
 
 `npm run app:build` puis `node server/index.js` sert l'interface construite et l'API sur le port 8787.
 
+### Thèmes
+
+Chaque variante a un thème, choisi dans l'en-tête et enregistré avec elle :
+
+| Thème | Ce qui change |
+|---|---|
+| **Classique** | Arial, titres en capitales, filet d'accent — le rendu d'origine |
+| **Moderne** | titres sans capitales avec filet vertical, un peu plus d'air |
+| **Serif** | Georgia/Times, titres éditoriaux, filet fin |
+| **Compact** | corps et espacements réduits pour tenir sur une page |
+
+Les thèmes ne changent que la typographie, les titres et la densité : la mise en page reste une colonne (ordre de lecture ATS). La couleur d'accent reste indépendante. En CLI : `--theme classique|moderne|serif|compact`.
+
 ### Relecture
 
 « Améliorer avec l’IA » relit la section affichée, ou un poste dans Expériences. La relecture corrige la langue et clarifie le texte pour un ATS. Elle ne change pas le positionnement, n’ajoute pas de fait, de chiffre, d’employeur ou de date, et ne réordonne pas les entrées. Les chiffres manquants sont signalés dans l’analyse. Accepter applique la proposition (annulable), Refuser la jette.
@@ -142,6 +155,7 @@ Le résultat est un brouillon : le dialogue « Adaptations proposées » signale
 | `src/normalize.js` | adaptation JSON Resume → format local |
 | `src/parse-markdown.js` | analyse Markdown → structure JSON Resume |
 | `src/validate.js` | contrôle du JSON |
+| `src/themes.js` | thèmes du CV (liste et validation) |
 | `scripts/build.js` | CLI `resume-generator` |
 | `templates/cv.html` | squelette une colonne |
 | `styles/cv.css` | mise en page ATS, accent émeraude |

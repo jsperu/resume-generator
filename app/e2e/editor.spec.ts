@@ -126,6 +126,13 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await expect.poll(() => frame.locator('.title').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(5, 150, 105)')
   await page.keyboard.press('Escape')
 
+  await page.getByRole('button', { name: 'Thème', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: 'Serif' }).click()
+  await expect.poll(() => frame.locator('body').getAttribute('class')).toBe('theme-serif')
+  await page.getByRole('button', { name: 'Thème', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: 'Classique' }).click()
+  await expect.poll(() => frame.locator('body').getAttribute('class')).toBe('theme-classique')
+
   await page.getByRole('button', { name: 'Profil et contact', exact: true }).click()
   await expect(page.getByLabel('Nom complet')).toHaveValue('Camille Martin')
   await page.locator('#editor').evaluate((el) => { el.scrollTop = 0 })

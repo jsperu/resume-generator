@@ -117,6 +117,15 @@ test('validate accepte les coordonnées absentes', () => {
   assert.deepEqual(validate(partial), []);
 });
 
+test('le thème du CV est validé et appliqué au rendu', () => {
+  const html = render(example, 'fr', { theme: 'serif' });
+  assert.match(html, /<body class="theme-serif">/);
+  const fallback = render(example, 'fr', { theme: 'inconnu' });
+  assert.match(fallback, /<body class="theme-classique">/);
+  const preview = buildPreview(example, 'fr', '#112233', 'compact');
+  assert.match(preview.html, /<body class="theme-compact">/);
+});
+
 test('le Markdown reprend les titres et les dates du CV', () => {
   const markdown = buildMarkdown(example, 'fr');
   assert.match(markdown, /^# Alex Fictive\n/);

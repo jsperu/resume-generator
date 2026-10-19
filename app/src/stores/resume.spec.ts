@@ -90,6 +90,19 @@ describe('resume store', () => {
     expect(restored.active?.data.basics.name).toBe('Gardé')
   })
 
+  it('change de thème et le persiste', () => {
+    const store = useResumeStore()
+    store.ensureLoaded()
+    store.createVariant('Thème', blankResume())
+    expect(store.active?.theme).toBe('classique')
+    store.setTheme('serif')
+    expect(store.active?.theme).toBe('serif')
+    const saved = JSON.parse(localStorage.getItem('resume-generator.variants') || '{}') as {
+      variants: { theme: string }[]
+    }
+    expect(saved.variants[0].theme).toBe('serif')
+  })
+
   it('undoes the snapshot taken before an accepted review', () => {
     const store = useResumeStore()
     store.ensureLoaded()

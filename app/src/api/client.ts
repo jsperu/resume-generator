@@ -1,4 +1,4 @@
-import type { CvLang, Resume } from '@/lib/cv'
+import type { CvLang, CvTheme, Resume } from '@/lib/cv'
 import type { AdaptedResume, ImportIssue, Repair } from '@/lib/import'
 
 export class ApiError extends Error {
@@ -87,11 +87,11 @@ export async function adaptText(text: string, lang: CvLang): Promise<AdaptedResu
   return postImport({ text, lang })
 }
 
-export async function previewResume(data: Resume, lang: CvLang, accent: string): Promise<{ html: string, errors: string[] }> {
+export async function previewResume(data: Resume, lang: CvLang, accent: string, theme: CvTheme): Promise<{ html: string, errors: string[] }> {
   const response = await fetch('/api/preview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ data, lang, accent }),
+    body: JSON.stringify({ data, lang, accent, theme }),
   })
   const payload = await readJson(response)
   if (!response.ok) throw new ApiError(String(payload.error || 'preview'), response.status)
@@ -159,11 +159,11 @@ export async function improveSection(body: {
   }
 }
 
-export async function requestDocument(path: string, data: Resume, lang: CvLang, accent: string): Promise<Blob> {
+export async function requestDocument(path: string, data: Resume, lang: CvLang, accent: string, theme: CvTheme): Promise<Blob> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data, lang, accent }),
+    body: JSON.stringify({ data, lang, accent, theme }),
   })
   if (!response.ok) {
     let errors: string[] | undefined
@@ -178,11 +178,11 @@ export async function requestDocument(path: string, data: Resume, lang: CvLang, 
   return response.blob()
 }
 
-export async function requestPdf(data: Resume, lang: CvLang, accent: string): Promise<Blob> {
+export async function requestPdf(data: Resume, lang: CvLang, accent: string, theme: CvTheme): Promise<Blob> {
   const response = await fetch('/api/pdf', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/pdf' },
-    body: JSON.stringify({ data, lang, accent }),
+    body: JSON.stringify({ data, lang, accent, theme }),
   })
   if (!response.ok) {
     let errors: string[] | undefined

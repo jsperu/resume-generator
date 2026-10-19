@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { fetchExample, previewResume } from '@/api/client'
-import { blankResume, ensureResumeShape, normalizeAccent, type CvLang, type Resume } from '@/lib/cv'
+import { blankResume, ensureResumeShape, isCvTheme, normalizeAccent, DEFAULT_THEME, type CvLang, type CvTheme, type Resume } from '@/lib/cv'
 import type { UiLang } from '@/i18n/ui'
 
 const STORAGE_KEY = 'resume-generator.variants'
@@ -14,6 +14,7 @@ export interface Variant {
   updatedAt: string
   lang: CvLang
   accent: string
+  theme: CvTheme
   data: Resume
 }
 
@@ -39,6 +40,7 @@ function sanitizeVariant(input: Variant): Variant {
     updatedAt: typeof input.updatedAt === 'string' ? input.updatedAt : new Date().toISOString(),
     lang,
     accent,
+    theme: isCvTheme(input.theme) ? input.theme : DEFAULT_THEME,
     data: ensureResumeShape(input.data),
   }
 }
@@ -99,13 +101,14 @@ export const useResumeStore = defineStore('resume', () => {
     loaded.value = true
   }
 
-  function createVariant(name: string, data: Resume, lang: CvLang = 'fr', accent = DEFAULT_ACCENT) {
+  function createVariant(name: string, data: Resume, lang: CvLang = 'fr', accent = DEFAULT_ACCENT, theme: CvTheme = DEFAULT_THEME) {
     const variant: Variant = {
       id: newId(),
       name,
       updatedAt: new Date().toISOString(),
       lang,
       accent: normalizeAccent(accent) ?? DEFAULT_ACCENT,
+      theme,
       data: cloneResume(data),
     }
     variants.value = [...variants.value, variant]
@@ -132,7 +135,7 @@ export const useResumeStore = defineStore('resume', () => {
   function duplicateActive(name: string) {
     const current = active.value
     if (!current) return
-    createVariant(name, current.data, current.lang, current.accent)
+    createVariant(name, current.data, current.lang, current.accent, current.theme)
   }
 
   function removeActive(fallbackName: string) {
@@ -164,6 +167,13 @@ export const useResumeStore = defineStore('resume', () => {
     current.accent = next
     current.updatedAt = new Date().toISOString()
     return true
+  }
+
+  function setTheme(theme: CvTheme) {
+    const current = active.value
+    if (!current) return
+    current.theme = theme
+    current.updatedAt = new Date().toISOString()
   }
 
   function remember() {
@@ -205,7 +215,7 @@ export const useResumeStore = defineStore('resume', () => {
     if (!current) return
     const token = ++sequence
     try {
-      const result = await previewResume(current.data, current.lang, current.accent)
+      const result = await previewResume(current.data, current.lang, current.accent, current.theme)
       if (token !== sequence) return
       previewHtml.value = result.html
       previewIssues.value = result.errors.length
@@ -257,6 +267,7 @@ export const useResumeStore = defineStore('resume', () => {
     setUiLang,
     setCvLang,
     setAccent,
+    setTheme,
     update,
     remember,
     undo,
