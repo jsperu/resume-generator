@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { safeTheme } = require('./themes');
 
 const root = path.join(__dirname, '..');
 
@@ -111,6 +112,7 @@ function render(data, lang, options = {}) {
   html = replaceToken(html, '{{html_lang}}', escapeHtml(i18n.lang));
   html = replaceToken(html, '{{css_href}}', pathToFileURL(cssPath).href);
   html = replaceToken(html, '{{accent_style}}', accentStyle);
+  html = replaceToken(html, '{{body_class}}', `theme-${safeTheme(options.theme)}`);
   html = replaceToken(html, '{{name}}', escapeHtml(basics.name));
 
   // En-tête : titre et accroche masqués si vides.

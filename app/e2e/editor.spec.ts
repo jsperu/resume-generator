@@ -30,12 +30,15 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
 
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Aller au formulaire' })).toBeFocused()
+  await expect(page.getByRole('heading', { level: 1, name: 'Bienvenue dans resume-generator' })).toBeVisible()
+  await page.getByRole('button', { name: 'Voir un exemple' }).click()
 
   const frame = page.frameLocator('iframe[title="Aperçu du CV"]')
   await expect(frame.getByRole('heading', { level: 1, name: 'Alex Fictive' })).toBeVisible()
   await expect(page.getByLabel('Nom complet')).toHaveValue('Alex Fictive')
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Aller au formulaire' })).toBeFocused()
 
   await page.getByLabel('Nom complet').fill('Camille Martin')
   await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
@@ -122,6 +125,13 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await page.locator('#accent-hex').blur()
   await expect.poll(() => frame.locator('.title').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(5, 150, 105)')
   await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Thème', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: 'Serif' }).click()
+  await expect.poll(() => frame.locator('body').getAttribute('class')).toBe('theme-serif')
+  await page.getByRole('button', { name: 'Thème', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: 'Classique' }).click()
+  await expect.poll(() => frame.locator('body').getAttribute('class')).toBe('theme-classique')
 
   await page.getByRole('button', { name: 'Profil et contact', exact: true }).click()
   await expect(page.getByLabel('Nom complet')).toHaveValue('Camille Martin')

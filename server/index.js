@@ -179,7 +179,28 @@ async function handle(req, res) {
   if (req.method === 'POST' && url.pathname === '/api/import') {
     const body = await readBody(req);
     const { normalizeResume } = require('../src/normalize');
-    sendJson(res, 200, normalizeResume(body.data, { lang: body.lang === 'en' ? 'en' : 'fr' }));
+    const lang = body.lang === 'en' ? 'en' : 'fr';
+    if (typeof body.text === 'string') {
+      const { parseMarkdown } = require('../src/parse-markdown');
+      const parsed = parseMarkdown(body.text, { lang });
+      if (parsed.empty) {
+        sendJson(res, 200, { data: {}, source: 'markdown', repairs: [], errors: [{ code: 'not-resume' }] });
+        return;
+      }
+      const normalized = normalizeResume(parsed.data, { lang });
+      sendJson(res, 200, {
+        ...normalized,
+        source: 'markdown',
+        repairs: [
+          { code: 'markdown-parsed' },
+          ...(parsed.sections.length ? [{ code: 'sections-detected', items: parsed.sections }] : []),
+          ...(parsed.ignored.length ? [{ code: 'ignored-sections', items: parsed.ignored }] : []),
+          ...normalized.repairs,
+        ],
+      });
+      return;
+    }
+    sendJson(res, 200, normalizeResume(body.data, { lang }));
     return;
   }
 
@@ -191,19 +212,19 @@ async function handle(req, res) {
       return;
     }
     if (url.pathname === '/api/preview') {
-      sendJson(res, 200, buildPreview(body.data, body.lang, body.accent));
+      sendJson(res, 200, buildPreview(body.data, body.lang, body.accent, body.theme));
       return;
     }
     try {
       if (url.pathname === '/api/html') {
-        sendFile(res, buildHtml(body.data, body.lang, body.accent), 'text/html; charset=utf-8', 'cv.html');
+        sendFile(res, buildHtml(body.data, body.lang, body.accent, body.theme), 'text/html; charset=utf-8', 'cv.html');
         return;
       }
       if (url.pathname === '/api/markdown') {
         sendFile(res, buildMarkdown(body.data, body.lang), 'text/markdown; charset=utf-8', 'cv.md');
         return;
       }
-      const pdf = buildPdf(body.data, body.lang, body.accent);
+      const pdf = buildPdf(body.data, body.lang, body.accent, body.theme);
       res.writeHead(200, {
         'Content-Type': 'application/pdf',
         'Content-Disposition': 'attachment; filename="cv.pdf"',

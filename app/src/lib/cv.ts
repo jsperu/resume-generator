@@ -1,5 +1,15 @@
 export type CvLang = 'fr' | 'en'
 
+export type CvTheme = 'classique' | 'moderne' | 'serif' | 'compact'
+
+export const CV_THEMES: CvTheme[] = ['classique', 'moderne', 'serif', 'compact']
+
+export const DEFAULT_THEME: CvTheme = 'classique'
+
+export function isCvTheme(value: unknown): value is CvTheme {
+  return typeof value === 'string' && (CV_THEMES as string[]).includes(value)
+}
+
 export interface Profile {
   network: string
   url: string

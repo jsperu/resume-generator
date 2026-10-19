@@ -4,7 +4,7 @@
    ============================================ */
 
 :root {
-  --accent: #059669;
+  --accent: #1f2937;
 
   --color-text: #1a1a1a;
   --color-text-secondary: #374151;
@@ -407,3 +407,139 @@ a {
 .job-summary { page-break-after: avoid; }
 .cert-name { margin-bottom: 0.25rem; font-weight: 400; }
 .cert-name > span { font-size: 8.5pt; }
+
+/* ============================================
+   Thèmes du CV
+   Ils ne changent que typographie, titres et densité.
+   La mise en page reste une colonne : ordre de lecture inchangé.
+   ============================================ */
+
+/* Moderne — titres sans capitales, filet à gauche, un peu plus d’air */
+body.theme-moderne {
+  font-family: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif;
+  font-size: 9.8pt;
+  line-height: 1.55;
+}
+
+body.theme-moderne .name {
+  font-family: inherit;
+  font-size: 27pt;
+  letter-spacing: -0.02em;
+}
+
+body.theme-moderne .title {
+  font-family: inherit;
+  font-size: 12.5pt;
+}
+
+body.theme-moderne .section-title {
+  font-family: inherit;
+  font-size: 12pt;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  border-bottom: none;
+  border-left: 3px solid var(--accent);
+  padding: 0 0 0 0.55rem;
+}
+
+body.theme-moderne .skills-section .section-title {
+  border-left: none;
+  padding-left: 0;
+}
+
+body.theme-moderne .section {
+  margin-bottom: 1.5rem;
+}
+
+/* Serif — lecture éditoriale, filet fin */
+body.theme-serif {
+  font-family: Georgia, 'Liberation Serif', 'Times New Roman', Times, serif;
+  font-size: 10pt;
+  line-height: 1.55;
+}
+
+body.theme-serif .name,
+body.theme-serif .title,
+body.theme-serif .section-title,
+body.theme-serif .skill-category-title,
+body.theme-serif .job-title,
+body.theme-serif .degree {
+  font-family: inherit;
+}
+
+body.theme-serif .name {
+  font-size: 26pt;
+  letter-spacing: 0;
+}
+
+body.theme-serif .title {
+  font-weight: 400;
+  font-style: italic;
+}
+
+body.theme-serif .section-title {
+  font-size: 11.5pt;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--accent);
+}
+
+body.theme-serif .job-summary {
+  font-style: normal;
+}
+
+/* Compact — plus de contenu par page */
+body.theme-compact {
+  font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+  font-size: 8.8pt;
+  line-height: 1.35;
+}
+
+body.theme-compact .name {
+  font-size: 22pt;
+}
+
+body.theme-compact .title {
+  font-size: 11pt;
+}
+
+body.theme-compact .section-title {
+  font-size: 10pt;
+  margin-bottom: 0.45rem;
+  padding-bottom: 0.25rem;
+}
+
+body.theme-compact .section {
+  margin-bottom: 0.9rem;
+}
+
+body.theme-compact .header {
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+body.theme-compact .summary {
+  padding: 0.55rem 0.8rem;
+  margin-bottom: 0.9rem;
+}
+
+body.theme-compact .skills-section {
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.9rem;
+}
+
+body.theme-compact .experience-item {
+  margin-bottom: 0.7rem;
+}
+
+body.theme-compact .education-item {
+  margin-bottom: 0.5rem;
+}
+
+body.theme-compact .highlights li {
+  margin-bottom: 0.15rem;
+}
+
+body.theme-compact .cert-item {
+  margin-bottom: 0.35rem;
+}

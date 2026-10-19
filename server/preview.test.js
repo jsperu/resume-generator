@@ -117,6 +117,15 @@ test('validate accepte les coordonnées absentes', () => {
   assert.deepEqual(validate(partial), []);
 });
 
+test('le thème du CV est validé et appliqué au rendu', () => {
+  const html = render(example, 'fr', { theme: 'serif' });
+  assert.match(html, /<body class="theme-serif">/);
+  const fallback = render(example, 'fr', { theme: 'inconnu' });
+  assert.match(fallback, /<body class="theme-classique">/);
+  const preview = buildPreview(example, 'fr', '#112233', 'compact');
+  assert.match(preview.html, /<body class="theme-compact">/);
+});
+
 test('le Markdown reprend les titres et les dates du CV', () => {
   const markdown = buildMarkdown(example, 'fr');
   assert.match(markdown, /^# Alex Fictive\n/);
@@ -188,6 +197,30 @@ test('le serveur expose l’exemple, la validation et l’aperçu', async () => 
     const refusedImportBody = await refusedImport.json();
     assert.equal(refusedImport.status, 200);
     assert.deepEqual(refusedImportBody.errors, [{ code: 'not-resume' }]);
+
+    const markdownImport = await fetch(`${base}/api/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lang: 'fr',
+        text: '# Camille Martin\n\n## Expériences\n\n### Dev — ACME\nMars 2020 - Présent\n- Un résultat\n',
+      }),
+    });
+    const markdownImportBody = await markdownImport.json();
+    assert.equal(markdownImport.status, 200);
+    assert.equal(markdownImportBody.source, 'markdown');
+    assert.equal(markdownImportBody.data.basics.name, 'Camille Martin');
+    assert.equal(markdownImportBody.data.work[0].name, 'ACME');
+    assert.equal(markdownImportBody.data.work[0].startDate, '2020-03');
+    assert.ok(markdownImportBody.repairs.some((repair) => repair.code === 'markdown-parsed'));
+
+    const emptyMarkdown = await fetch(`${base}/api/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: '   ' }),
+    });
+    const emptyMarkdownBody = await emptyMarkdown.json();
+    assert.deepEqual(emptyMarkdownBody.errors, [{ code: 'not-resume' }]);
 
     const preview = await fetch(`${base}/api/preview`, {
       method: 'POST',

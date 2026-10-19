@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Moon, PanelLeft, Sun } from '@lucide/vue'
-import { inject, onMounted, ref, watch } from 'vue'
-import { ApiError, adaptResume, fetchExample, requestDocument, requestPdf, validateResume } from '@/api/client'
+import { inject, ref, watch } from 'vue'
+import { ApiError, fetchExample, requestDocument, requestPdf, validateResume } from '@/api/client'
+import ImportDialog from '@/components/ImportDialog.vue'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,31 +25,35 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useBanner } from '@/composables/banner'
+import { useImportFlow } from '@/composables/importFlow'
+import { useScreen } from '@/composables/screen'
 import { useShell } from '@/composables/shell'
+import { useTheme } from '@/composables/theme'
 import { useUi } from '@/composables/useUi'
-import { blankResume, normalizeAccent, type Resume } from '@/lib/cv'
-import { describeIssues, describeRepairs } from '@/lib/import'
+import { blankResume, CV_THEMES, DEFAULT_THEME, isCvTheme, normalizeAccent, type Resume } from '@/lib/cv'
 import { saveBlob } from '@/lib/download'
-import { useResumeStore } from '@/stores/resume'
+import { DEFAULT_ACCENT, useResumeStore } from '@/stores/resume'
 
 const store = useResumeStore()
 const t = useUi()
 const { show } = useBanner()
 const { desktop, navOpen, toggleNav } = useShell()
+const { showWelcome } = useScreen()
+const { theme, applyTheme } = useTheme()
 const printPreview = inject<() => boolean>('printPreview', () => false)
 
 const fileInput = ref<HTMLInputElement | null>(null)
-const accentDraft = ref('#059669')
+const accentDraft = ref(DEFAULT_ACCENT)
 const accentInvalid = ref(false)
-const theme = ref<'light' | 'dark'>('light')
 const renameOpen = ref(false)
 const renameDraft = ref('')
 const deleteOpen = ref(false)
 const exampleOpen = ref(false)
-const importOpen = ref(false)
-const importRepairs = ref<string[]>([])
-const importPending = ref<Resume | null>(null)
-const importIssues = ref<string[]>([])
+
+const { open: importOpen, repairs: importRepairs, start: startImport, confirm: confirmImport, cancel: cancelImport } = useImportFlow({
+  lang: () => active()?.lang ?? 'fr',
+  apply: (data, issues) => applyImport(data, issues),
+})
 
 const active = () => store.active
 
@@ -56,18 +61,8 @@ watch(() => store.active?.accent, (value) => {
   if (value) accentDraft.value = value
 }, { immediate: true })
 
-onMounted(() => {
-  theme.value = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-})
-
-function applyTheme(next: 'light' | 'dark') {
-  theme.value = next
-  document.documentElement.classList.toggle('dark', next === 'dark')
-  localStorage.setItem('resume-generator.theme', next)
-}
-
 function onNew() {
-  store.createVariant(t.value.newName, blankResume(), active()?.lang ?? 'fr', active()?.accent ?? '#059669')
+  store.createVariant(t.value.newName, blankResume(), active()?.lang ?? 'fr', active()?.accent ?? DEFAULT_ACCENT, active()?.theme ?? DEFAULT_THEME)
 }
 
 function onDuplicate() {
@@ -125,6 +120,10 @@ function setVariant(value: unknown) {
   if (typeof value === 'string') store.setActive(value)
 }
 
+function setTheme(value: unknown) {
+  if (isCvTheme(value)) store.setTheme(value)
+}
+
 async function onExportJson() {
   const data = active()?.data
   if (!data) return
@@ -145,7 +144,7 @@ async function onExportDocument(path: string, filename: string, okTitle: string)
   const current = active()
   if (!current) return
   try {
-    const blob = await requestDocument(path, current.data, current.lang, current.accent)
+    const blob = await requestDocument(path, current.data, current.lang, current.accent, current.theme)
     saveBlob(blob, filename)
     show({ tone: 'ok', title: okTitle, errors: [] })
   } catch (error) {
@@ -161,7 +160,7 @@ async function onExportPdf() {
   const current = active()
   if (!current) return
   try {
-    const blob = await requestPdf(current.data, current.lang, current.accent)
+    const blob = await requestPdf(current.data, current.lang, current.accent, current.theme)
     saveBlob(blob, 'cv.pdf')
     show({ tone: 'ok', title: t.value.pdfOk, errors: [] })
   } catch (error) {
@@ -191,44 +190,15 @@ function applyImport(data: Resume, issues: string[]) {
   })
 }
 
-function confirmImport() {
-  const data = importPending.value
-  importOpen.value = false
-  importPending.value = null
-  if (data) applyImport(data, importIssues.value)
+function onHome() {
+  showWelcome()
 }
 
 async function onImport(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(await file.text())
-  } catch {
-    show({ tone: 'error', title: t.value.importInvalid, errors: [t.value.invalidJson] })
-    return
-  }
-  try {
-    const adapted = await adaptResume(parsed, active()?.lang ?? 'fr')
-    if (adapted.errors.length) {
-      show({ tone: 'error', title: t.value.importInvalid, errors: describeIssues(adapted.errors, t.value) })
-      return
-    }
-    const issues = await validateResume(adapted.data).catch(() => [] as string[])
-    const lines = describeRepairs(adapted.repairs, t.value)
-    if (lines.length) {
-      importRepairs.value = lines
-      importIssues.value = issues
-      importPending.value = adapted.data
-      importOpen.value = true
-      return
-    }
-    applyImport(adapted.data, issues)
-  } catch {
-    show({ tone: 'error', title: t.value.networkError, errors: [] })
-  }
+  if (file) await startImport(file)
 }
 </script>
 
@@ -316,6 +286,21 @@ async function onImport(event: Event) {
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <DropdownMenu v-if="store.active">
+        <DropdownMenuTrigger as-child>
+          <Button type="button" variant="outline" size="sm" :aria-label="t.theme">
+            {{ t.themes[store.active.theme] }}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuRadioGroup :model-value="store.active.theme" @update:model-value="setTheme">
+            <DropdownMenuRadioItem v-for="id in CV_THEMES" :key="id" :value="id">
+              {{ t.themes[id] }}
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button type="button" variant="outline" size="sm" :aria-label="t.fileActions" :disabled="!store.active">
@@ -323,6 +308,7 @@ async function onImport(event: Event) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem @click="onHome">{{ t.home }}</DropdownMenuItem>
           <DropdownMenuItem @click="fileInput?.click()">{{ t.import }}</DropdownMenuItem>
           <DropdownMenuItem @click="onExportJson">{{ t.exportJson }}</DropdownMenuItem>
           <DropdownMenuItem @click="onExportDocument('/api/html', 'cv.html', t.htmlOk)">{{ t.exportHtml }}</DropdownMenuItem>
@@ -388,20 +374,6 @@ async function onImport(event: Event) {
       </DialogContent>
     </Dialog>
 
-    <Dialog v-model:open="importOpen">
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{{ t.importer.title }}</DialogTitle>
-          <DialogDescription>{{ t.importer.body }}</DialogDescription>
-        </DialogHeader>
-        <ul class="repairs">
-          <li v-for="line in importRepairs" :key="line">{{ line }}</li>
-        </ul>
-        <DialogFooter>
-          <Button type="button" variant="outline" @click="importOpen = false">{{ t.cancel }}</Button>
-          <Button type="button" @click="confirmImport">{{ t.importer.confirm }}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ImportDialog v-model:open="importOpen" :repairs="importRepairs" @confirm="confirmImport" @cancel="cancelImport" />
   </header>
 </template>

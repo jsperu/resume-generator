@@ -42,6 +42,10 @@ export function describeRepairs(repairs: readonly Repair[], t: Messages): string
         return t.importer.workCompany(repair.count ?? 0)
       case 'ignored-sections':
         return t.importer.ignoredSections(repair.items ?? [])
+      case 'markdown-parsed':
+        return t.importer.markdownParsed()
+      case 'sections-detected':
+        return t.importer.sectionsDetected(repair.items ?? [])
       default:
         return t.importer.other(repair.code)
     }
