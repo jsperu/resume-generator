@@ -46,6 +46,18 @@ resume-generator --data data/cv-fullstack.json --lang en --out output/cv-fullsta
 
 `examples/cv.example.json` est un profil fictif, uniquement pour l'exemple et la CI.
 
+## Accueil
+
+Au démarrage, l'application affiche un écran d'accueil : il liste les CV déjà enregistrés (un clic pour reprendre), propose l'import d'un fichier, la création d'un CV vierge ou l'ouverture de l'exemple. L'écran reste accessible par « Fichiers → Accueil ».
+
+Le bloc « Qu'est-ce que JSON Resume ? » explique le standard et renvoie vers [jsonresume.org](https://jsonresume.org), le [schéma](https://jsonresume.org/schema/) et le [dépôt GitHub](https://github.com/jsonresume/resume-schema).
+
+L'import accepte :
+
+- un fichier **JSON Resume** ou un **JSON quelconque** : l'éditeur adapte ce qu'il peut et liste les ajustements avant d'appliquer ;
+- un fichier **Markdown** (`.md`) : titres, listes et dates sont analysés (voir ci-dessous) ;
+- l'**import PDF** est à l'étude : le texte doit d'abord être extrait (`pdftotext`, déjà utilisé par `scripts/check-reading-order.js`, est le candidat naturel).
+
 ## Éditeur
 
 L'application (`app/`) reste sur Vite, Vue 3 et TypeScript. L'interface utilise shadcn-vue et Tailwind : trois volets (sections, édition, aperçu), ou trois onglets sur un écran étroit. L'accent émeraude ne sert que dans le CV, pas dans le chrome. L'aperçu réutilise `render(data, lang)` : c'est le même HTML et le même CSS que le PDF. Les variantes, la langue d'interface et le contenu restent dans le `localStorage` du navigateur. Il n'y a pas de compte.
@@ -108,6 +120,19 @@ Les dates de postes et de formation sont `YYYY`, `YYYY-MM` ou `YYYY-MM-DD`. Une 
 
 Seul un fichier sans section de CV reconnue est refusé. La CLI applique la même conversion : `resume-generator --data cv-jsonresume.json --lang fr --out output/cv.pdf`.
 
+### Importer un Markdown
+
+Un fichier `.md` est analysé sans dépendance :
+
+- le premier titre `#` devient le nom ;
+- les lignes de contact (e-mail, téléphone, liens) sont détectées avant la première section ;
+- les titres `##` sont rapprochés des sections connues (profil, expériences, formation, compétences, langues, certifications, centres d'intérêt, en français ou en anglais) ; un titre inconnu est signalé puis ignoré ;
+- les `###` ouvrent une expérience ou une formation, avec « Poste — Société » reconnu ;
+- les dates `Mars 2020 - Présent`, `2019-2021`, `01/2020`… sont converties en `AAAA` ou `AAAA-MM` ;
+- les listes deviennent des puces, ou des compétences classées par `Catégorie : a, b`.
+
+Le résultat est un brouillon : le dialogue « Adaptations proposées » signale les sections reconnues et ce qui reste à compléter, et rien n'est inventé.
+
 ## Fichiers
 
 | Chemin | Rôle |
@@ -115,12 +140,14 @@ Seul un fichier sans section de CV reconnue est refusé. La CLI applique la mêm
 | `src/render.js` | `render(data, lang)` → HTML |
 | `src/markdown.js` | `toMarkdown(data, lang)` → Markdown |
 | `src/normalize.js` | adaptation JSON Resume → format local |
+| `src/parse-markdown.js` | analyse Markdown → structure JSON Resume |
 | `src/validate.js` | contrôle du JSON |
 | `scripts/build.js` | CLI `resume-generator` |
 | `templates/cv.html` | squelette une colonne |
 | `styles/cv.css` | mise en page ATS, accent émeraude |
 | `i18n/fr.json`, `i18n/en.json` | titres et mois |
 | `app/` | éditeur Vue |
+| `app/src/components/WelcomeScreen.vue` | écran d'accueil et import |
 | `server/index.js` | aperçu, import, validation, PDF, HTML, Markdown et relecture en local |
 | `server/ai/` | client OpenAI-compatible, prompt et garde-fous |
 | `.env.example` | fournisseur de modèle, sans secret |

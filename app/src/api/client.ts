@@ -62,15 +62,11 @@ function asIssues(value: unknown): ImportIssue[] {
   })
 }
 
-/**
- * Adapte un fichier JSON Resume au format de l’éditeur, ou signale pourquoi
- * il est inutilisable. Le serveur renvoie les adaptations et non le refus sec.
- */
-export async function adaptResume(data: unknown, lang: CvLang): Promise<AdaptedResume> {
+async function postImport(body: unknown): Promise<AdaptedResume> {
   const response = await fetch('/api/import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ data, lang }),
+    body: JSON.stringify(body),
   })
   const payload = await readJson(response)
   if (!response.ok) throw new ApiError('import', response.status)
@@ -80,6 +76,15 @@ export async function adaptResume(data: unknown, lang: CvLang): Promise<AdaptedR
     repairs: asRepairs(payload.repairs),
     errors: asIssues(payload.errors),
   }
+}
+
+export async function adaptResume(data: unknown, lang: CvLang): Promise<AdaptedResume> {
+  return postImport({ data, lang })
+}
+
+/** Analyse un texte Markdown côté serveur, puis renvoie la même forme adaptée. */
+export async function adaptText(text: string, lang: CvLang): Promise<AdaptedResume> {
+  return postImport({ text, lang })
 }
 
 export async function previewResume(data: Resume, lang: CvLang, accent: string): Promise<{ html: string, errors: string[] }> {

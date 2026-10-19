@@ -179,7 +179,28 @@ async function handle(req, res) {
   if (req.method === 'POST' && url.pathname === '/api/import') {
     const body = await readBody(req);
     const { normalizeResume } = require('../src/normalize');
-    sendJson(res, 200, normalizeResume(body.data, { lang: body.lang === 'en' ? 'en' : 'fr' }));
+    const lang = body.lang === 'en' ? 'en' : 'fr';
+    if (typeof body.text === 'string') {
+      const { parseMarkdown } = require('../src/parse-markdown');
+      const parsed = parseMarkdown(body.text, { lang });
+      if (parsed.empty) {
+        sendJson(res, 200, { data: {}, source: 'markdown', repairs: [], errors: [{ code: 'not-resume' }] });
+        return;
+      }
+      const normalized = normalizeResume(parsed.data, { lang });
+      sendJson(res, 200, {
+        ...normalized,
+        source: 'markdown',
+        repairs: [
+          { code: 'markdown-parsed' },
+          ...(parsed.sections.length ? [{ code: 'sections-detected', items: parsed.sections }] : []),
+          ...(parsed.ignored.length ? [{ code: 'ignored-sections', items: parsed.ignored }] : []),
+          ...normalized.repairs,
+        ],
+      });
+      return;
+    }
+    sendJson(res, 200, normalizeResume(body.data, { lang }));
     return;
   }
 

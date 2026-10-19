@@ -189,6 +189,30 @@ test('le serveur expose l’exemple, la validation et l’aperçu', async () => 
     assert.equal(refusedImport.status, 200);
     assert.deepEqual(refusedImportBody.errors, [{ code: 'not-resume' }]);
 
+    const markdownImport = await fetch(`${base}/api/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lang: 'fr',
+        text: '# Camille Martin\n\n## Expériences\n\n### Dev — ACME\nMars 2020 - Présent\n- Un résultat\n',
+      }),
+    });
+    const markdownImportBody = await markdownImport.json();
+    assert.equal(markdownImport.status, 200);
+    assert.equal(markdownImportBody.source, 'markdown');
+    assert.equal(markdownImportBody.data.basics.name, 'Camille Martin');
+    assert.equal(markdownImportBody.data.work[0].name, 'ACME');
+    assert.equal(markdownImportBody.data.work[0].startDate, '2020-03');
+    assert.ok(markdownImportBody.repairs.some((repair) => repair.code === 'markdown-parsed'));
+
+    const emptyMarkdown = await fetch(`${base}/api/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: '   ' }),
+    });
+    const emptyMarkdownBody = await emptyMarkdown.json();
+    assert.deepEqual(emptyMarkdownBody.errors, [{ code: 'not-resume' }]);
+
     const preview = await fetch(`${base}/api/preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
