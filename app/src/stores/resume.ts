@@ -6,7 +6,7 @@ import type { UiLang } from '@/i18n/ui'
 
 const STORAGE_KEY = 'resume-generator.variants'
 const UI_KEY = 'resume-generator.uiLang'
-const DEFAULT_ACCENT = '#059669'
+export const DEFAULT_ACCENT = '#1f2937'
 
 export interface Variant {
   id: string

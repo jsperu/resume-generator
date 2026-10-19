@@ -32,7 +32,7 @@ import { useTheme } from '@/composables/theme'
 import { useUi } from '@/composables/useUi'
 import { blankResume, normalizeAccent, type Resume } from '@/lib/cv'
 import { saveBlob } from '@/lib/download'
-import { useResumeStore } from '@/stores/resume'
+import { DEFAULT_ACCENT, useResumeStore } from '@/stores/resume'
 
 const store = useResumeStore()
 const t = useUi()
@@ -43,7 +43,7 @@ const { theme, applyTheme } = useTheme()
 const printPreview = inject<() => boolean>('printPreview', () => false)
 
 const fileInput = ref<HTMLInputElement | null>(null)
-const accentDraft = ref('#059669')
+const accentDraft = ref(DEFAULT_ACCENT)
 const accentInvalid = ref(false)
 const renameOpen = ref(false)
 const renameDraft = ref('')
@@ -62,7 +62,7 @@ watch(() => store.active?.accent, (value) => {
 }, { immediate: true })
 
 function onNew() {
-  store.createVariant(t.value.newName, blankResume(), active()?.lang ?? 'fr', active()?.accent ?? '#059669')
+  store.createVariant(t.value.newName, blankResume(), active()?.lang ?? 'fr', active()?.accent ?? DEFAULT_ACCENT)
 }
 
 function onDuplicate() {
