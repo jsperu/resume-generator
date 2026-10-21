@@ -55,6 +55,43 @@ function replaceToken(source, token, value) {
   return source.split(token).join(value);
 }
 
+const FONT_MIME = {
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+};
+
+function embedFontUrls(css, cssDir) {
+  return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (match, _quote, raw) => {
+    const url = raw.trim();
+    if (/^(data:|https?:|file:|#)/.test(url)) return match;
+    const file = path.resolve(cssDir, url.split('?')[0]);
+    const mime = FONT_MIME[path.extname(file).toLowerCase()];
+    if (!mime || !fs.existsSync(file)) return match;
+    return `url("data:${mime};base64,${fs.readFileSync(file).toString('base64')}")`;
+  });
+}
+
+/**
+ * L'aperçu et l'export HTML n'ont pas l'URL du fichier CSS.
+ * On résout les @import et on embarque les polices pour que le thème Fil
+ * reste lisible hors du dépôt.
+ */
+function expandCss(cssPath) {
+  const dir = path.dirname(cssPath);
+  let css = fs.readFileSync(cssPath, 'utf8');
+  css = css.replace(/@import\s+["']([^"']+)["']\s*;?/g, (_match, rel) => expandCss(path.resolve(dir, rel)));
+  return embedFontUrls(css, dir);
+}
+
+const inlineCssCache = new Map();
+
+function inlineStyles(cssPath) {
+  if (!inlineCssCache.has(cssPath)) inlineCssCache.set(cssPath, expandCss(cssPath));
+  return inlineCssCache.get(cssPath);
+}
+
 /**
  * Construit la ligne de contact : seuls les champs renseignés apparaissent,
  * joints par « | ». Un champ facultatif vide ne laisse ni séparateur ni espace.
@@ -309,7 +346,7 @@ function render(data, lang, options = {}) {
   html = replaceToken(html, 'INTERESTS_SECTION_PLACEHOLDER', interestsSection);
 
   if (options.inlineCss) {
-    const css = fs.readFileSync(cssPath, 'utf8');
+    const css = inlineStyles(cssPath);
     html = html.replace(/<link rel="stylesheet" href="[^"]*">/, () => `<style>${css}</style>`);
   }
 

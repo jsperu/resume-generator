@@ -20,7 +20,8 @@ test('l’accueil importe un Markdown et permet de reprendre le CV', async ({ pa
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Bienvenue dans resume-generator' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, crée le CV parfait' })).toBeVisible()
+  await page.getByRole('button', { name: 'Formulaire' }).click()
   await expect(page.getByText('Qu’est-ce que JSON Resume ?')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Documentation JSON Resume' })).toHaveAttribute('href', 'https://jsonresume.org')
 
@@ -43,7 +44,8 @@ test('l’accueil importe un Markdown et permet de reprendre le CV', async ({ pa
   await page.getByRole('button', { name: 'Fichiers' }).click()
   await page.getByRole('menuitem', { name: 'Accueil' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Bienvenue dans resume-generator' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, crée le CV parfait' })).toBeVisible()
+  await page.getByRole('button', { name: 'Formulaire' }).click()
   await expect(page.getByText('Reprendre un CV')).toBeVisible()
   await page.getByRole('button', { name: 'Jeanne Markdown' }).click()
   await expect(frame.getByRole('heading', { level: 1, name: 'Jeanne Markdown' })).toBeVisible()

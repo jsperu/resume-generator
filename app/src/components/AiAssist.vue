@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ApiError, fetchAiStatus, improveSection } from '@/api/client'
+import FilLoader from '@/components/FilLoader.vue'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -154,7 +155,10 @@ function decline() {
         <DialogDescription>{{ t.aiScope }}</DialogDescription>
       </DialogHeader>
 
-      <p v-if="phase === 'loading'" role="status">{{ t.aiLoading }}</p>
+      <p v-if="phase === 'loading'" class="flex items-center gap-3" role="status">
+        <FilLoader :size="28" />
+        {{ t.aiLoading }}
+      </p>
 
       <div v-else-if="phase === 'nokey'" role="alert" class="stack">
         <p>{{ t.aiMissingKey }}</p>

@@ -1,13 +1,13 @@
 {
-  "name": "resume-generator",
-  "short_name": "resume-generator",
-  "description": "Éditeur de CV JSON vers PDF, optimisé ATS.",
+  "name": "Fil",
+  "short_name": "Fil",
+  "description": "Tire le fil, on fait la page.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#059669",
+  "background_color": "#F5F0E6",
+  "theme_color": "#1C1B22",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

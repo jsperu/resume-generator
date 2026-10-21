@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Génère les icônes PWA sans dépendance : PNG RGBA écrit à la main (zlib + CRC32).
- * Motif : carré vert arrondi (#059669) + page blanche + lignes de texte.
+ * Icône Fil : encre #1C1B22, fil papier, point vermillon.
+ * Géométrie calée sur design/fil/logo/app-icon.svg.
  * Usage : node scripts/make-icons.js
  */
 
@@ -9,8 +10,9 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const ACCENT = [5, 150, 105]; // #059669
-const WHITE = [255, 255, 255];
+const ENCRE = [0x1c, 0x1b, 0x22];
+const PAPIER = [0xf5, 0xf0, 0xe6];
+const VERMILLON = [0xff, 0x4f, 0x2e];
 const OUT_DIR = path.join(__dirname, '..', 'app', 'public');
 
 // ---- PNG minimal ----
@@ -72,20 +74,34 @@ function insideRoundedRect(x, y, x0, y0, x1, y1, r) {
  * Rend une icône N×N. `rounded` : coins du fond arrondis (sinon carré plein,
  * pour apple-touch-icon qui applique son propre masque).
  */
+/** Distance au carré d'un point au segment, bouts inclus (terminaisons rondes). */
+function dist2ToSegment(px, py, ax, ay, bx, by) {
+  const abx = bx - ax;
+  const aby = by - ay;
+  const ab2 = abx * abx + aby * aby;
+  const t = ab2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / ab2));
+  const dx = px - (ax + abx * t);
+  const dy = py - (ay + aby * t);
+  return dx * dx + dy * dy;
+}
+
+/**
+ * Fil de app-icon.svg : viewBox 1024, symbole translate(212,216) scale(12.5),
+ * trait 4.4, point en (31, 40) rayon 3.
+ */
+const SYMBOL = [6, 8, 37, 8, 37, 16, 6, 16, 6, 24, 42, 24, 42, 32, 6, 32, 6, 40, 24, 40]
+  .reduce((points, value, index, coords) => {
+    if (index % 2 === 0) points.push([212 + value * 12.5, 216 + coords[index + 1] * 12.5]);
+    return points;
+  }, []);
+const STROKE_R2 = (4.4 * 12.5 / 2) ** 2;
+const DOT = { x: 212 + 31 * 12.5, y: 216 + 40 * 12.5, r2: (3 * 12.5) ** 2 };
+
 function renderIcon(n, rounded) {
   const rgba = Buffer.alloc(n * n * 4);
-  const bgRect = rounded
-    ? { x0: 0, y0: 0, x1: n, y1: n, r: 0.22 * n }
-    : { x0: 0, y0: 0, x1: n, y1: n, r: 0 };
-  const page = { x0: 0.28 * n, y0: 0.2 * n, x1: 0.72 * n, y1: 0.8 * n, r: 0.05 * n };
-  const bars = [
-    { x0: 0.34 * n, y0: 0.29 * n, x1: 0.66 * n, y1: 0.345 * n },
-    { x0: 0.34 * n, y0: 0.43 * n, x1: 0.6 * n, y1: 0.485 * n },
-    { x0: 0.34 * n, y0: 0.56 * n, x1: 0.635 * n, y1: 0.615 * n },
-    { x0: 0.34 * n, y0: 0.69 * n, x1: 0.51 * n, y1: 0.735 * n },
-  ].map((bar) => ({ ...bar, r: (bar.y1 - bar.y0) / 2 }));
-
-  const SUB = 3; // 3×3 sous-échantillons par pixel : bords lissés
+  const corner = rounded ? 230 : 0;
+  const toIcon = 1024 / n;
+  const SUB = 3;
   const step = 1 / SUB;
 
   for (let py = 0; py < n; py += 1) {
@@ -96,23 +112,26 @@ function renderIcon(n, rounded) {
       let a = 0;
       for (let sy = 0; sy < SUB; sy += 1) {
         for (let sx = 0; sx < SUB; sx += 1) {
-          const x = px + (sx + 0.5) * step;
-          const y = py + (sy + 0.5) * step;
-          let color = null;
-          for (const bar of bars) {
-            if (insideRoundedRect(x, y, bar.x0, bar.y0, bar.x1, bar.y1, bar.r)) {
-              color = ACCENT;
-              break;
+          const x = (px + (sx + 0.5) * step) * toIcon;
+          const y = (py + (sy + 0.5) * step) * toIcon;
+          if (!insideRoundedRect(x, y, 0, 0, 1024, 1024, corner)) continue;
+          const dot = (x - DOT.x) ** 2 + (y - DOT.y) ** 2 <= DOT.r2;
+          let onThread = false;
+          if (!dot) {
+            for (let i = 0; i < SYMBOL.length - 1; i += 1) {
+              const [ax, ay] = SYMBOL[i];
+              const [bx, by] = SYMBOL[i + 1];
+              if (dist2ToSegment(x, y, ax, ay, bx, by) <= STROKE_R2) {
+                onThread = true;
+                break;
+              }
             }
           }
-          if (!color && insideRoundedRect(x, y, page.x0, page.y0, page.x1, page.y1, page.r)) color = WHITE;
-          if (!color && insideRoundedRect(x, y, bgRect.x0, bgRect.y0, bgRect.x1, bgRect.y1, bgRect.r)) color = ACCENT;
-          if (color) {
-            r += color[0];
-            g += color[1];
-            b += color[2];
-            a += 255;
-          }
+          const color = dot ? VERMILLON : onThread ? PAPIER : ENCRE;
+          r += color[0];
+          g += color[1];
+          b += color[2];
+          a += 255;
         }
       }
       const samples = SUB * SUB;

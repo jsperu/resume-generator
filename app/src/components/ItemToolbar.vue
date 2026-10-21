@@ -22,7 +22,7 @@ const t = useUi()
     <Button type="button" variant="outline" size="sm" :disabled="!canDown" :aria-label="`${t.moveDown} ${label}`" @click="$emit('down')">
       {{ t.moveDown }}
     </Button>
-    <Button type="button" variant="destructive" size="sm" :aria-label="`${t.remove} ${label}`" @click="$emit('remove')">
+    <Button type="button" variant="accent" size="sm" :aria-label="`${t.remove} ${label}`" @click="$emit('remove')">
       {{ t.remove }}
     </Button>
   </div>
