@@ -1,6 +1,6 @@
 # resume-generator
 
-Version 2.1.0.
+[![Release](https://img.shields.io/github/v/release/jsperu/resume-generator)](https://github.com/jsperu/resume-generator/releases)
 
 Un JSON par positionnement, un PDF en une colonne, lisible par les ATS. Le rendu passe par HTML et WeasyPrint. Les titres de section et les mois viennent de `i18n/fr.json` ou `i18n/en.json`.
 
@@ -146,6 +146,49 @@ Un fichier `.md` est analysé sans dépendance :
 
 Le résultat est un brouillon : le dialogue « Adaptations proposées » signale les sections reconnues et ce qui reste à compléter, et rien n'est inventé.
 
+## Versionnage et publication
+
+La version suit [Semantic Versioning](https://semver.org/lang/fr/) et est calculée automatiquement à
+chaque fusion sur `main`, une fois la CI verte. Aucun numéro de version n'est à modifier à la main.
+
+Le type du commit (ou du titre de PR, avec un merge en squash) décide du bump :
+
+| Commit | Version |
+|---|---|
+| `fix:`, `perf:` | patch (`2.1.0` → `2.1.1`) |
+| `feat:` | mineure (`2.1.0` → `2.2.0`) |
+| `BREAKING CHANGE:` ou `feat!:` | majeure (`2.1.0` → `3.0.0`) |
+| `docs:`, `test:`, `ci:`, `chore:`, `refactor:` | pas de release |
+
+Le workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) attend la fin de la CI
+puis exécute [semantic-release](https://semantic-release.gitbook.io/semantic-release/) avec la
+configuration de `.releaserc.json` :
+
+1. lit les commits depuis le dernier tag `vX.Y.Z` ;
+2. met à jour `version` dans `package.json` (le paquet reste privé, rien n'est publié sur npm) ;
+3. ajoute la section correspondante dans `CHANGELOG.md` ;
+4. pousse le commit `chore(release): X.Y.Z [skip ci]` sur `main` ;
+5. crée le tag `vX.Y.Z` et la release GitHub avec les notes de version.
+
+Les titres de PR sont validés par
+[`.github/workflows/pr-title.yml`](.github/workflows/pr-title.yml) : Conventional Commits, sujet en
+minuscule. Préférez le merge en squash pour que le titre de la PR devienne le message final.
+
+Les outils de publication (`devDependencies`) demandent Node.js 22.14 ou plus ; la CLI et l'éditeur
+restent compatibles Node.js 18.
+
+Pour prévisualiser localement la prochaine version (aucune écriture, mais un token GitHub est requis
+pour vérifier les accès) :
+
+```bash
+npm install
+GITHUB_TOKEN=... npm run release:dry
+```
+
+Si `main` est protégée contre les pushes directs, créez un secret `RELEASE_TOKEN` (PAT avec
+`contents: write`) : le workflow l'utilise à la place de `GITHUB_TOKEN`. Sans protection,
+`GITHUB_TOKEN` suffit.
+
 ## Fichiers
 
 | Chemin | Rôle |
@@ -165,3 +208,7 @@ Le résultat est un brouillon : le dialogue « Adaptations proposées » signale
 | `server/index.js` | aperçu, import, validation, PDF, HTML, Markdown et relecture en local |
 | `server/ai/` | client OpenAI-compatible, prompt et garde-fous |
 | `.env.example` | fournisseur de modèle, sans secret |
+| `.releaserc.json` | règles de version et de publication (semantic-release) |
+| `CHANGELOG.md` | journal des versions, généré à chaque release |
+| `.github/workflows/release.yml` | tag, version et release après une CI verte sur `main` |
+| `.github/workflows/pr-title.yml` | validation des titres de PR (Conventional Commits) |
