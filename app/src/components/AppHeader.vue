@@ -2,6 +2,7 @@
 import { Moon, PanelLeft, Sun } from '@lucide/vue'
 import { inject, ref, watch } from 'vue'
 import { ApiError, fetchExample, requestDocument, requestPdf, validateResume } from '@/api/client'
+import FilLockup from '@/components/FilLockup.vue'
 import ImportDialog from '@/components/ImportDialog.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -112,10 +113,6 @@ function commitAccent() {
   accentDraft.value = next
 }
 
-function setCvLang(value: unknown) {
-  if (value === 'fr' || value === 'en') store.setCvLang(value)
-}
-
 function setVariant(value: unknown) {
   if (typeof value === 'string') store.setActive(value)
 }
@@ -203,7 +200,7 @@ async function onImport(event: Event) {
 </script>
 
 <template>
-  <header class="flex h-12 shrink-0 items-center gap-1 border-b bg-background px-2">
+  <header class="flex h-16 shrink-0 items-center gap-1 border-b bg-background px-3">
     <Button
       v-if="desktop"
       type="button"
@@ -215,7 +212,9 @@ async function onImport(event: Event) {
     >
       <PanelLeft />
     </Button>
-    <p class="truncate px-1 text-sm font-medium">resume-generator</p>
+    <button type="button" class="rounded-sm px-1 focus-visible:ring-2 focus-visible:ring-ring" :aria-label="t.home" @click="onHome">
+      <FilLockup :height="48" />
+    </button>
 
     <div class="ml-auto flex items-center gap-1">
       <Button v-if="store.canUndo" type="button" variant="ghost" size="sm" @click="store.undo()">{{ t.undo }}</Button>
@@ -240,20 +239,6 @@ async function onImport(event: Event) {
           <DropdownMenuItem @click="exampleOpen = true">{{ t.loadExample }}</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" @click="deleteOpen = true">{{ t.delete }}</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu v-if="store.active">
-        <DropdownMenuTrigger as-child>
-          <Button type="button" variant="outline" size="sm" :aria-label="t.cvLanguage">
-            {{ store.active.lang === 'en' ? t.english : t.french }}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuRadioGroup :model-value="store.active.lang" @update:model-value="setCvLang">
-            <DropdownMenuRadioItem value="fr">{{ t.french }}</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="en">{{ t.english }}</DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 

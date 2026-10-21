@@ -1,3 +1,5 @@
+@import "../../../fonts/fil.css";
+
 html,
 body,
 #app {
@@ -5,8 +7,24 @@ body,
   margin: 0;
 }
 
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
 body {
-  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--fil-font-text);
+}
+
+h1,
+h2,
+[data-slot="dialog-title"] {
+  font-family: var(--fil-font-display);
+  font-variation-settings: "SOFT" 100, "WONK" 0;
+  font-optical-sizing: auto;
 }
 
 .skip {
@@ -80,6 +98,11 @@ body {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 600;
+}
+
+.card h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
 }
 
 .grid-2 {
@@ -169,7 +192,7 @@ body {
   padding: 1rem 1.25rem 2rem;
   white-space: pre-wrap;
   word-break: break-word;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--fil-font-mono);
   font-size: 0.75rem;
   line-height: 1.45;
 }

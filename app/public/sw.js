@@ -5,10 +5,11 @@
  *
  * Bump de CACHE à chaque publication pour purger les anciens assets.
  */
-const CACHE = 'resume-generator-v1';
+const CACHE = 'resume-generator-v2';
 const SHELL = [
   '/index.html',
   '/manifest.webmanifest',
+  '/favicon.svg',
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',

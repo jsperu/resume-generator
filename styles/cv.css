@@ -1,3 +1,5 @@
+@import "../fonts/fil.css";
+
 /* ============================================
    CV — une colonne, accent émeraude
    Polices standard, lisibles hors ligne
@@ -542,4 +544,142 @@ body.theme-compact .highlights li {
 
 body.theme-compact .cert-item {
   margin-bottom: 0.35rem;
+}
+
+/* Fil — papier, encre, un fil de marge, un point vermillon.
+   Le texte reste de vraies glyphes (polices embarquées), le fil est un filet CSS. */
+body.theme-fil {
+  --fil-spine: 16px;
+  --fil-thread: 1.15pt;
+  --color-text: #1c1b22;
+  --color-text-secondary: #1c1b22;
+  --color-text-muted: #6b6773;
+  --color-text-light: #6b6773;
+  --color-bg: #ffffff;
+  --color-bg-subtle: transparent;
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-size: 10pt;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+body.theme-fil .container {
+  position: relative;
+  margin-left: 4px;
+  padding-left: var(--fil-spine);
+  padding-bottom: 0.65rem;
+  border-left: var(--fil-thread) solid #1c1b22;
+  border-bottom: var(--fil-thread) solid #1c1b22;
+}
+
+body.theme-fil .container::after {
+  content: "";
+  position: absolute;
+  right: -3.5px;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff4f2e;
+}
+
+body.theme-fil .name {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 144;
+  font-size: 28pt;
+  letter-spacing: -0.03em;
+}
+
+body.theme-fil .title {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 8pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ff4f2e;
+}
+
+body.theme-fil .tagline,
+body.theme-fil .contact-info,
+body.theme-fil .contact-info a,
+body.theme-fil a {
+  color: #6b6773;
+}
+
+body.theme-fil .header {
+  border-bottom: none;
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+body.theme-fil .summary {
+  position: relative;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 1rem;
+}
+
+body.theme-fil .section-title::before,
+body.theme-fil .summary::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--fil-spine) * -1 - 6px);
+  top: 0.62em;
+  width: 12px;
+  height: var(--fil-thread);
+  background: #1c1b22;
+}
+
+body.theme-fil .section-title {
+  position: relative;
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  font-variation-settings: "SOFT" 100, "WONK" 0;
+  font-optical-sizing: auto;
+  font-size: 13pt;
+  text-transform: none;
+  letter-spacing: -0.015em;
+  border-bottom: none;
+  padding: 0;
+  margin-bottom: 0.4rem;
+}
+
+body.theme-fil .skills-section {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+
+body.theme-fil .skills-section .section-title {
+  border-left: none;
+  padding-left: 0;
+}
+
+body.theme-fil .job-title,
+body.theme-fil .degree,
+body.theme-fil .skill-category-title {
+  font-family: "Instrument Sans", system-ui, sans-serif;
+}
+
+body.theme-fil .job-period,
+body.theme-fil .education-period,
+body.theme-fil .cert-date {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #6b6773;
+}
+
+body.theme-fil .job-summary {
+  font-style: normal;
+}
+
+body.theme-fil .highlights li::before,
+body.theme-fil .courses li::before {
+  content: "– ";
+  color: #ff4f2e;
+  font-weight: 500;
 }

@@ -1,0 +1,20 @@
+/* Fil — design tokens. Source de vérité des couleurs, typos et rayons. */
+:root {
+  /* Charte */
+  --fil-encre: #1C1B22;
+  --fil-papier: #F5F0E6;
+  --fil-vermillon: #FF4F2E; /* un seul point par page, jamais deux */
+  /* Tons d'appui */
+  --fil-graphite: #6B6773;   /* texte secondaire, métadonnées */
+  --fil-lin: #E4DACA;        /* filets, cartes, séparateurs */
+  --fil-corail-pale: #FFE1D8;/* surlignage, états, sélection */
+  --fil-nuit: #2A2933;       /* surfaces en mode sombre */
+
+  --fil-font-display: "Fraunces", Georgia, serif;     /* titres, nom du candidat */
+  --fil-font-text: "Instrument Sans", system-ui, sans-serif; /* texte, interface */
+  --fil-font-mono: "Geist Mono", ui-monospace, monospace;    /* étiquettes, dates */
+
+  /* Fil signature : trait = 0.55 × pas de ligne, terminaisons rondes, angles adoucis */
+  --fil-thread-width: 2px;
+  --fil-dot-size: 8px;
+}

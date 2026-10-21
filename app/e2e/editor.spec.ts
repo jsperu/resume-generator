@@ -30,8 +30,8 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Bienvenue dans resume-generator' })).toBeVisible()
-  await page.getByRole('button', { name: 'Voir un exemple' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, crée le CV parfait' })).toBeVisible()
+  await page.getByRole('button', { name: 'Voir un exemple' }).first().click()
 
   const frame = page.frameLocator('iframe[title="Aperçu du CV"]')
   await expect(frame.getByRole('heading', { level: 1, name: 'Alex Fictive' })).toBeVisible()
@@ -93,13 +93,6 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
   await page.getByRole('button', { name: 'Fermer' }).click()
 
-  await page.getByRole('button', { name: 'Langue du CV' }).click()
-  await page.getByRole('menuitemradio', { name: 'English' }).click()
-  await expect(frame.getByRole('heading', { level: 2, name: 'Skills', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Langue du CV' }).click()
-  await page.getByRole('menuitemradio', { name: 'Français' }).click()
-  await expect(frame.getByRole('heading', { level: 2, name: 'Compétences', exact: true })).toBeVisible()
-
   await page.getByRole('button', { name: 'EN', exact: true }).click()
   await page.getByRole('button', { name: 'Variant', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: 'New', exact: true })).toBeVisible()
@@ -156,6 +149,7 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   }
 
   await expect(page.getByLabel('Nom complet')).toBeVisible()
+  await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
   await page.evaluate(() => {
     const iframe = document.querySelector('iframe')
     if (!iframe?.contentWindow) return

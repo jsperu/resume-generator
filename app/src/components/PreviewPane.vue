@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import FilLoader from '@/components/FilLoader.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUi } from '@/composables/useUi'
 import { useResumeStore } from '@/stores/resume'
@@ -56,7 +57,9 @@ onUnmounted(() => observer?.disconnect())
     <p v-else-if="store.previewIssues" class="hint">{{ t.previewIncomplete }}</p>
     <TabsContent value="preview" force-mount class="min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden">
       <div ref="sheet" class="preview-sheet">
-        <p v-if="!store.previewHtml" class="empty">{{ t.loading }}</p>
+        <div v-if="!store.previewHtml" class="grid h-full place-items-center">
+          <FilLoader :size="36" :label="t.loading" />
+        </div>
         <div
           v-else
           class="preview-scale"

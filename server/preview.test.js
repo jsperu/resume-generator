@@ -124,6 +124,10 @@ test('le thème du CV est validé et appliqué au rendu', () => {
   assert.match(fallback, /<body class="theme-classique">/);
   const preview = buildPreview(example, 'fr', '#112233', 'compact');
   assert.match(preview.html, /<body class="theme-compact">/);
+  const fil = buildPreview(example, 'fr', '#112233', 'fil');
+  assert.match(fil.html, /<body class="theme-fil">/);
+  assert.match(fil.html, /font-family:\s*"Fraunces"/);
+  assert.equal(fil.html.includes('@import'), false);
 });
 
 test('le Markdown reprend les titres et les dates du CV', () => {

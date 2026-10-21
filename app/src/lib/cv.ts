@@ -1,8 +1,8 @@
 export type CvLang = 'fr' | 'en'
 
-export type CvTheme = 'classique' | 'moderne' | 'serif' | 'compact'
+export type CvTheme = 'classique' | 'moderne' | 'serif' | 'compact' | 'fil'
 
-export const CV_THEMES: CvTheme[] = ['classique', 'moderne', 'serif', 'compact']
+export const CV_THEMES: CvTheme[] = ['classique', 'moderne', 'serif', 'compact', 'fil']
 
 export const DEFAULT_THEME: CvTheme = 'classique'
 

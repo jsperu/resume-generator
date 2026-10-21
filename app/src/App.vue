@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import AppHeader from '@/components/AppHeader.vue'
+import FilLoader from '@/components/FilLoader.vue'
 import BannerBar from '@/components/BannerBar.vue'
 import EditorPane from '@/components/EditorPane.vue'
 import PreviewPane from '@/components/PreviewPane.vue'
@@ -28,7 +29,7 @@ provide('printPreview', () => preview.value?.printPreview() ?? false)
 
 watch(() => store.uiLang, (lang) => {
   document.documentElement.lang = lang
-  document.title = `resume-generator — ${t.value.appTitle}`
+  document.title = `Fil — ${t.value.appTitle}`
 }, { immediate: true })
 
 onMounted(async () => {
@@ -62,7 +63,9 @@ function showPreviewPane() {
 
 <template>
   <div class="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-    <div v-if="!ready" class="loading">{{ t.loading }}</div>
+    <div v-if="!ready" class="grid h-full place-items-center">
+      <FilLoader :label="t.loading" />
+    </div>
     <WelcomeScreen v-else-if="screen === 'welcome'" />
 
     <template v-else>

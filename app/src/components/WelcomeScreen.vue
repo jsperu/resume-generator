@@ -2,6 +2,8 @@
 import { Moon, Sun } from '@lucide/vue'
 import { ref } from 'vue'
 import BannerBar from '@/components/BannerBar.vue'
+import FilLockup from '@/components/FilLockup.vue'
+import HomeShowcase from '@/components/HomeShowcase.vue'
 import ImportDialog from '@/components/ImportDialog.vue'
 import { Button } from '@/components/ui/button'
 import { useBanner } from '@/composables/banner'
@@ -15,10 +17,16 @@ import { useResumeStore } from '@/stores/resume'
 const store = useResumeStore()
 const t = useUi()
 const { show } = useBanner()
-const { showEditor } = useScreen()
+const { showWelcome, showEditor } = useScreen()
 const { theme, toggleTheme } = useTheme()
 
+const root = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+
+function onHome() {
+  showWelcome()
+  root.value?.scrollTo({ top: 0, behavior: 'smooth' })
+}
 
 function cvLang() {
   return store.uiLang === 'en' ? 'en' : 'fr'
@@ -77,9 +85,11 @@ function formatDate(iso: string) {
 </script>
 
 <template>
-  <div class="flex h-dvh flex-col overflow-auto bg-background text-foreground">
-    <header class="flex items-center justify-between gap-2 border-b px-4 py-2">
-      <p class="text-sm font-medium">resume-generator</p>
+  <div ref="root" class="flex h-dvh flex-col overflow-auto bg-background text-foreground">
+    <header class="flex h-16 shrink-0 items-center justify-between gap-3 px-5 sm:px-8">
+      <button type="button" class="rounded-sm focus-visible:ring-2 focus-visible:ring-ring" :aria-label="t.home" @click="onHome">
+        <FilLockup :height="48" />
+      </button>
       <div class="flex items-center gap-1">
         <div class="flex items-center" role="group" :aria-label="t.uiLanguage">
           <Button type="button" size="sm" :variant="store.uiLang === 'fr' ? 'default' : 'ghost'" :aria-pressed="store.uiLang === 'fr'" @click="store.setUiLang('fr')">FR</Button>
@@ -94,57 +104,125 @@ function formatDate(iso: string) {
 
     <BannerBar />
 
-    <main class="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 py-10">
-      <section class="space-y-3 text-center">
-        <h1 class="text-2xl font-semibold">{{ t.onboarding.title }}</h1>
-        <p class="text-sm text-muted-foreground">{{ t.onboarding.subtitle }}</p>
-      </section>
-
-      <section v-if="store.variants.length" class="space-y-2">
-        <h2 class="text-sm font-medium">{{ t.onboarding.resumeTitle }}</h2>
-        <ul class="space-y-2">
-          <li v-for="variant in store.variants" :key="variant.id">
-            <Button type="button" variant="outline" class="w-full justify-between" @click="onResume(variant.id)">
-              <span class="truncate">{{ variant.name }}</span>
-              <span class="text-xs text-muted-foreground">{{ formatDate(variant.updatedAt) }}</span>
-            </Button>
-          </li>
-        </ul>
-      </section>
-
-      <section class="space-y-3">
-        <Button type="button" class="w-full" @click="fileInput?.click()">
-          {{ t.onboarding.importCta }}
-        </Button>
-        <p class="text-center text-xs text-muted-foreground">{{ t.onboarding.importHint }}</p>
-        <div class="flex flex-col gap-2 sm:flex-row">
-          <Button type="button" variant="outline" class="flex-1" @click="onBlank">{{ t.onboarding.blankCta }}</Button>
-          <Button type="button" variant="outline" class="flex-1" @click="onExample">{{ t.onboarding.exampleCta }}</Button>
+    <main class="relative mx-auto grid w-full max-w-6xl flex-1 items-start gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12 lg:py-14">
+      <section class="relative z-10 lg:py-6 lg:pr-28">
+        <p class="font-mono text-[0.72rem] font-medium tracking-[0.22em] text-[var(--fil-vermillon)] uppercase">{{ t.hero.eyebrow }}</p>
+        <h1 class="mt-5 text-[clamp(2.45rem,4vw,3.8rem)] leading-[0.96] font-semibold tracking-[-0.035em]">
+          {{ t.hero.titleLead }}<br>
+          {{ t.hero.titleTail }}<span class="ml-[0.08em] inline-block size-[0.16em] translate-y-[-0.02em] rounded-full bg-[var(--fil-vermillon)] align-baseline" aria-hidden="true" />
+        </h1>
+        <p class="mt-6 max-w-sm text-[0.98rem] leading-relaxed text-muted-foreground">{{ t.hero.body }}</p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <Button type="button" class="h-11 rounded-full px-6" @click="onBlank">{{ t.hero.createCta }}</Button>
+          <Button type="button" variant="outline" class="h-11 rounded-full bg-background px-6" @click="onExample">{{ t.hero.exampleCta }}</Button>
         </div>
-        <input
-          ref="fileInput"
-          class="sr-only"
-          type="file"
-          accept=".json,.md,.markdown,application/json,text/markdown"
-          tabindex="-1"
-          @change="onFile"
-        />
+        <p class="mt-8 max-w-sm font-mono text-[0.68rem] tracking-[0.12em] text-muted-foreground uppercase">{{ t.hero.meta }}</p>
+        <svg class="pointer-events-none absolute top-4 right-0 hidden h-[94%] w-28 text-foreground lg:block" viewBox="0 0 96 640" fill="none" aria-hidden="true">
+          <path class="hero-thread" d="M14 16 H74 V40 H14 V64 H86 V88 H14 V112 H50 V136 H74 V160 H14 V184 H86 V208 H14 V232 H50 V256 H74 V280 H14 V304 H86 V328 H14 V352 H50 V376 H74 V400 H14 V424 H86 V448 H14 V472 H50" />
+          <circle class="hero-thread-dot" cx="64" cy="472" r="5.5" />
+        </svg>
       </section>
 
-      <section class="space-y-2 text-sm">
-        <h2 class="font-medium">{{ t.onboarding.aboutTitle }}</h2>
-        <p class="text-muted-foreground">{{ t.onboarding.aboutIntro }}</p>
-        <p class="text-muted-foreground">{{ t.onboarding.aboutAnyJson }}</p>
-        <p class="text-muted-foreground">{{ t.onboarding.aboutMarkdown }}</p>
-        <p class="text-muted-foreground">{{ t.onboarding.aboutPdf }}</p>
-        <ul class="flex flex-wrap gap-x-4 gap-y-1">
-          <li><a class="underline" href="https://jsonresume.org" target="_blank" rel="noreferrer noopener">{{ t.onboarding.docsLink }}</a></li>
-          <li><a class="underline" href="https://jsonresume.org/schema/" target="_blank" rel="noreferrer noopener">{{ t.onboarding.schemaLink }}</a></li>
-          <li><a class="underline" href="https://github.com/jsonresume/resume-schema" target="_blank" rel="noreferrer noopener">{{ t.onboarding.repoLink }}</a></li>
-        </ul>
-      </section>
+      <HomeShowcase>
+        <p class="text-sm text-muted-foreground">{{ t.onboarding.subtitle }}</p>
+
+        <div v-if="store.variants.length" class="space-y-2">
+          <p class="text-sm font-medium">{{ t.onboarding.resumeTitle }}</p>
+          <ul class="space-y-2">
+            <li v-for="variant in store.variants" :key="variant.id">
+              <Button type="button" variant="outline" class="w-full justify-between bg-background" @click="onResume(variant.id)">
+                <span class="truncate">{{ variant.name }}</span>
+                <span class="font-mono text-xs tracking-wide text-muted-foreground">{{ formatDate(variant.updatedAt) }}</span>
+              </Button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="space-y-3">
+          <Button type="button" class="w-full" @click="fileInput?.click()">
+            {{ t.onboarding.importCta }}
+          </Button>
+          <p class="text-xs text-muted-foreground">{{ t.onboarding.importHint }}</p>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" variant="outline" class="flex-1 bg-background" @click="onBlank">{{ t.onboarding.blankCta }}</Button>
+            <Button type="button" variant="outline" class="flex-1 bg-background" @click="onExample">{{ t.onboarding.exampleCta }}</Button>
+          </div>
+          <input
+            ref="fileInput"
+            class="sr-only"
+            type="file"
+            accept=".json,.md,.markdown,application/json,text/markdown"
+            tabindex="-1"
+            @change="onFile"
+          />
+        </div>
+
+        <div class="space-y-2 text-sm">
+          <p class="text-sm font-medium">{{ t.onboarding.aboutTitle }}</p>
+          <p class="text-muted-foreground">{{ t.onboarding.aboutIntro }}</p>
+          <p class="text-muted-foreground">{{ t.onboarding.aboutAnyJson }}</p>
+          <p class="text-muted-foreground">{{ t.onboarding.aboutMarkdown }}</p>
+          <p class="text-muted-foreground">{{ t.onboarding.aboutPdf }}</p>
+          <ul class="flex flex-wrap gap-x-4 gap-y-1">
+            <li><a class="underline" href="https://jsonresume.org" target="_blank" rel="noreferrer noopener">{{ t.onboarding.docsLink }}</a></li>
+            <li><a class="underline" href="https://jsonresume.org/schema/" target="_blank" rel="noreferrer noopener">{{ t.onboarding.schemaLink }}</a></li>
+            <li><a class="underline" href="https://github.com/jsonresume/resume-schema" target="_blank" rel="noreferrer noopener">{{ t.onboarding.repoLink }}</a></li>
+          </ul>
+        </div>
+      </HomeShowcase>
     </main>
 
     <ImportDialog v-model:open="importOpen" :repairs="importRepairs" @confirm="confirm" @cancel="cancel" />
   </div>
 </template>
+
+<style scoped>
+.hero-thread {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1548 1548;
+  animation: hero-thread-draw 3.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+.hero-thread-dot {
+  fill: var(--fil-vermillon);
+  transform-origin: 64px 472px;
+  animation: hero-thread-drop 3.4s infinite;
+}
+
+@keyframes hero-thread-draw {
+  0% { stroke-dashoffset: 1548; }
+  44% { stroke-dashoffset: 0; }
+  76% { stroke-dashoffset: 0; }
+  97%, 100% { stroke-dashoffset: -1548; }
+}
+
+@keyframes hero-thread-drop {
+  0%, 41% { transform: translateY(-110px); opacity: 1; }
+  53% { transform: translateY(0); }
+  56% { transform: translateY(0) scale(1.2, 0.8); }
+  59% { transform: translateY(-14px); }
+  63% { transform: translateY(0); }
+  85% { opacity: 1; }
+  95%, 100% { opacity: 0; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-thread,
+  .hero-thread-dot {
+    animation: none;
+  }
+
+  .hero-thread {
+    stroke-dashoffset: 0;
+  }
+
+  .hero-thread-dot {
+    opacity: 1;
+    transform: none;
+  }
+}
+</style>

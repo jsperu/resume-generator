@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="240" height="240">
+<style>
+.l{fill:none;stroke:#1C1B22;stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:184 184;animation:d 3.4s cubic-bezier(.2,.7,.3,1) infinite}
+.d{fill:#FF4F2E;animation:p 3.4s infinite;transform-origin:31px 40px}
+@keyframes d{0%{stroke-dashoffset:184}44%{stroke-dashoffset:0}76%{stroke-dashoffset:0}97%,100%{stroke-dashoffset:-184}}
+@keyframes p{0%,41%{transform:translateY(-54px);opacity:1}53%{transform:translateY(0)}56%{transform:translateY(0) scale(1.2,.8)}59%{transform:translateY(-3px)}63%{transform:translateY(0)}85%{opacity:1}95%,100%{opacity:0;transform:translateY(0)}}
+</style>
+<path class="l" d="M6 8 H37 V16 H6 V24 H42 V32 H6 V40 H24"/><circle class="d" cx="31" cy="40" r="3"/></svg>
