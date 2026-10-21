@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.2.0](https://github.com/jsperu/resume-generator/compare/v2.1.0...v2.2.0) (2026-10-21)
+
+### Features
+
+* application installable en PWA (manifest, service worker, icônes) ([47c7f22](https://github.com/jsperu/resume-generator/commit/47c7f22db9b9575f8c69f4dd5e916f3b659fe0d0))
+* champs facultatifs invisibles dans le rendu (ni séparateur ni bloc vide) ([510f3a8](https://github.com/jsperu/resume-generator/commit/510f3a8bdebb1b2594d1d87de1d1ebad4f59b666))
+* **ci:** automatiser le versionnage et les releases ([96b6df2](https://github.com/jsperu/resume-generator/commit/96b6df2485e06729e0be8a40edebc7aacf26f345))
+* couleur d'accent neutre par défaut (gris anthracite) ([adf8895](https://github.com/jsperu/resume-generator/commit/adf889589a5bb72c11de8e908205acc1fd194426))
+* écran d'accueil avec import JSON Resume, JSON et Markdown ([4f67867](https://github.com/jsperu/resume-generator/commit/4f67867a9f45ab27bc5c24c8afe90468d5dd923c))
+* importer un JSON Resume avec adaptations proposées avant application ([a106013](https://github.com/jsperu/resume-generator/commit/a1060136b0bbef6d9e996de779f98b2af96d7a08))
+* quatre thèmes de CV (typographie, titres, densité) ([8275542](https://github.com/jsperu/resume-generator/commit/82755426b4b8ec24a08bef9bac09afd146a15a21))
+* repli automatique sur l'impression navigateur quand le PDF serveur échoue ([ae1e7c1](https://github.com/jsperu/resume-generator/commit/ae1e7c1706b78a5e5f34ad5ba0e6ca9197820907))
+
 Toutes les évolutions notables de ce projet sont consignées ici.
 
 Le contenu est généré automatiquement par
