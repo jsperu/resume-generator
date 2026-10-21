@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.3.0](https://github.com/jsperu/resume-generator/compare/v2.2.0...v2.3.0) (2026-10-21)
+
+### Features
+
+* appliquer l'identité Fil à l'application ([c0d02aa](https://github.com/jsperu/resume-generator/commit/c0d02aa9904856b4a708594baa6466dc01244b04))
+
 ## [2.2.0](https://github.com/jsperu/resume-generator/compare/v2.1.0...v2.2.0) (2026-10-21)
 
 ### Features
