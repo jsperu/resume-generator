@@ -40,7 +40,7 @@ jobs:
           node-version: "24"
 
       - name: Installer les outils de publication
-        run: npm install --no-audit --no-fund
+        run: npm ci
 
       # Conventional Commits → bump de version, CHANGELOG, commit, tag et release.
       - name: Publier la version
