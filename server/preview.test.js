@@ -98,6 +98,27 @@ test('une section entièrement vide disparaît du rendu', () => {
   assert.ok(!preview.html.includes('<h2 class="section-title">Expérience professionnelle</h2>'));
 });
 
+test('un lien hors http, https ou mailto reste du texte, et une date brute est échappée', () => {
+  const preview = buildPreview({
+    basics: {
+      name: 'Alex',
+      url: 'mailto:alex@example.com',
+      profiles: [
+        { network: 'Piège', url: 'javascript:alert(1)' },
+        { network: 'Donnée', url: 'data:text/html,bonjour' },
+      ],
+    },
+    work: [{ position: 'Rôle', name: 'Société', startDate: '<img src=x onerror=alert(1)>', endDate: '' }],
+  }, 'fr');
+
+  assert.match(preview.html, /href="mailto:alex@example.com"/);
+  assert.equal(preview.html.includes('href="javascript:'), false);
+  assert.equal(preview.html.includes('href="data:'), false);
+  assert.match(preview.html, /Piège : javascript:alert\(1\)/);
+  assert.match(preview.html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.equal(preview.html.includes('<img'), false);
+});
+
 test('un CV réduit au nom ne montre aucun bloc fantôme', () => {
   const preview = buildPreview({ basics: { name: 'Seul Nom' }, skills: { categories: {} }, work: [] }, 'fr');
   assert.ok(preview.html.includes('Seul Nom'));

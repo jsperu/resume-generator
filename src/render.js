@@ -44,7 +44,7 @@ function formatDate(dateStr, i18n) {
     return `${i18n.months[date.getMonth()]} ${date.getFullYear()}`;
   }
 
-  return dateStr;
+  return escapeHtml(dateStr);
 }
 
 function formatPeriod(start, end, i18n) {
@@ -92,6 +92,27 @@ function inlineStyles(cssPath) {
   return inlineCssCache.get(cssPath);
 }
 
+const ALLOWED_URL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
+
+function safeHref(value) {
+  const raw = String(value).trim();
+  if (!raw || /[\u0000-\u001F\u007F]/.test(raw)) return '';
+  try {
+    const parsed = new URL(raw);
+    if (!ALLOWED_URL_PROTOCOLS.has(parsed.protocol)) return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
+function contactAnchor(url, label) {
+  const href = safeHref(url);
+  const text = escapeHtml(label);
+  if (!href) return text;
+  return `<a href="${escapeHtml(href)}">${text}</a>`;
+}
+
 /**
  * Construit la ligne de contact : seuls les champs renseignés apparaissent,
  * joints par « | ». Un champ facultatif vide ne laisse ni séparateur ni espace.
@@ -108,16 +129,16 @@ function contactLine(basics) {
   if (hasText(basics.email)) parts.push(escapeHtml(basics.email.trim()));
   if (hasText(basics.url)) {
     const url = basics.url.trim();
-    parts.push(`<a href="${escapeHtml(url)}">${escapeHtml(url.replace(/^https?:\/\//, ''))}</a>`);
+    parts.push(contactAnchor(url, url.replace(/^https?:\/\//, '')));
   }
   (Array.isArray(basics.profiles) ? basics.profiles : []).forEach((profile) => {
     if (!profile || !hasText(profile.url)) return;
     const url = profile.url.trim();
     const naked = url.replace(/^https?:\/\//, '');
     const label = hasText(profile.network)
-      ? `${escapeHtml(profile.network.trim())} : ${escapeHtml(naked)}`
-      : escapeHtml(naked);
-    parts.push(`<a href="${escapeHtml(url)}">${label}</a>`);
+      ? `${profile.network.trim()} : ${naked}`
+      : naked;
+    parts.push(contactAnchor(url, label));
   });
 
   if (parts.length === 0) return '';
