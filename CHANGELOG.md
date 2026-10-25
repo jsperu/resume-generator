@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.3.1](https://github.com/jsperu/resume-generator/compare/v2.3.0...v2.3.1) (2026-10-25)
+
+### Bug Fixes
+
+* empêcher les liens et dates bruts dans le HTML du CV ([2b74f39](https://github.com/jsperu/resume-generator/commit/2b74f39250ebebd97edc3c0d2324b5d7b44aadd0))
+
 ## [2.3.0](https://github.com/jsperu/resume-generator/compare/v2.2.0...v2.3.0) (2026-10-21)
 
 ### Features
