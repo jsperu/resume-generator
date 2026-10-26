@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plus } from '@lucide/vue'
 import { useId } from 'vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
 import { Button } from '@/components/ui/button'
@@ -73,6 +74,9 @@ function entryLabel(index: number, value: string) {
         @remove="remove(index)"
       />
     </div>
-    <Button type="button" variant="outline" size="sm" @click="add">{{ addLabel }}</Button>
+    <Button type="button" variant="outline" size="sm" class="gap-1.5" @click="add">
+      <Plus class="size-3.5" />
+      {{ addLabel }}
+    </Button>
   </div>
 </template>

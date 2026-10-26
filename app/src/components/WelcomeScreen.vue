@@ -91,10 +91,16 @@ function formatDate(iso: string) {
         <FilLockup :height="48" />
       </button>
       <div class="flex items-center gap-1">
-        <div class="flex items-center" role="group" :aria-label="t.uiLanguage">
-          <Button type="button" size="sm" :variant="store.uiLang === 'fr' ? 'default' : 'ghost'" :aria-pressed="store.uiLang === 'fr'" @click="store.setUiLang('fr')">FR</Button>
-          <Button type="button" size="sm" :variant="store.uiLang === 'en' ? 'default' : 'ghost'" :aria-pressed="store.uiLang === 'en'" @click="store.setUiLang('en')">EN</Button>
-        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          class="min-w-11 font-mono text-xs tracking-wide"
+          :aria-label="t.uiLanguage"
+          @click="store.setUiLang(store.uiLang === 'fr' ? 'en' : 'fr')"
+        >
+          {{ store.uiLang === 'fr' ? 'FR' : 'EN' }}
+        </Button>
         <Button type="button" variant="ghost" size="icon" :aria-label="theme === 'dark' ? t.themeToLight : t.themeToDark" @click="toggleTheme">
           <Sun v-if="theme === 'dark'" />
           <Moon v-else />
@@ -112,9 +118,9 @@ function formatDate(iso: string) {
           {{ t.hero.titleTail }}<span class="ml-[0.08em] inline-block size-[0.16em] translate-y-[-0.02em] rounded-full bg-[var(--fil-vermillon)] align-baseline" aria-hidden="true" />
         </h1>
         <p class="mt-6 max-w-sm text-[0.98rem] leading-relaxed text-muted-foreground">{{ t.hero.body }}</p>
-        <div class="mt-8 flex flex-wrap items-center gap-3">
+        <div class="mt-8 flex flex-wrap items-center gap-4">
           <Button type="button" class="h-11 rounded-full px-6" @click="onBlank">{{ t.hero.createCta }}</Button>
-          <Button type="button" variant="outline" class="h-11 rounded-full bg-background px-6" @click="onExample">{{ t.hero.exampleCta }}</Button>
+          <Button type="button" variant="link" class="h-11 px-0 text-muted-foreground" @click="onExample">{{ t.hero.exampleCta }}</Button>
         </div>
         <p class="mt-8 max-w-sm font-mono text-[0.68rem] tracking-[0.12em] text-muted-foreground uppercase">{{ t.hero.meta }}</p>
         <svg class="pointer-events-none absolute top-4 right-0 hidden h-[94%] w-28 text-foreground lg:block" viewBox="0 0 96 640" fill="none" aria-hidden="true">
@@ -143,10 +149,11 @@ function formatDate(iso: string) {
             {{ t.onboarding.importCta }}
           </Button>
           <p class="text-xs text-muted-foreground">{{ t.onboarding.importHint }}</p>
-          <div class="flex flex-col gap-2 sm:flex-row">
-            <Button type="button" variant="outline" class="flex-1 bg-background" @click="onBlank">{{ t.onboarding.blankCta }}</Button>
-            <Button type="button" variant="outline" class="flex-1 bg-background" @click="onExample">{{ t.onboarding.exampleCta }}</Button>
-          </div>
+          <p v-if="!store.variants.length" class="text-sm text-muted-foreground">
+            <button type="button" class="underline underline-offset-2 hover:text-foreground" @click="onBlank">{{ t.onboarding.blankCta }}</button>
+            <span aria-hidden="true"> · </span>
+            <button type="button" class="underline underline-offset-2 hover:text-foreground" @click="onExample">{{ t.onboarding.exampleCta }}</button>
+          </p>
           <input
             ref="fileInput"
             class="sr-only"

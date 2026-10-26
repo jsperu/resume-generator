@@ -1,6 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
+
+async function openMore(page: Page, label = 'Plus d’actions') {
+  await page.getByRole('button', { name: label }).click()
+}
+
+async function openMoreSub(page: Page, item: string, label = 'Plus d’actions') {
+  await openMore(page, label)
+  await page.getByRole('menuitem', { name: item }).hover()
+}
 
 test('édite l’exemple, refuse un JSON invalide et relit une section', async ({ page }) => {
   await page.route('**/api/ai', async (route) => {
@@ -93,13 +102,19 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await expect(frame.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeVisible()
   await page.getByRole('button', { name: 'Fermer' }).click()
 
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
-  await page.getByRole('button', { name: 'Variant', exact: true }).click()
+  await openMoreSub(page, 'Langue de l’interface')
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'File', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: 'New', exact: true })).toBeVisible()
+  await expect(page.getByText('Recent', { exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Duplicate', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'FR', exact: true }).click()
-  await page.getByRole('button', { name: 'Variante', exact: true }).click()
+  await openMoreSub(page, 'Interface language', 'More actions')
+  await page.getByRole('menuitemradio', { name: 'Français' }).click()
+  await page.getByRole('button', { name: 'Fichier', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: 'Nouveau', exact: true })).toBeVisible()
+  await expect(page.getByText('Récents', { exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Dupliquer', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: 'Expériences', exact: true }).click()
@@ -110,7 +125,7 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await page.getByRole('button', { name: 'Formation', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Formation en cours' })).not.toBeChecked()
 
-  await page.getByRole('button', { name: 'Couleur d’accent' }).click()
+  await openMoreSub(page, 'Couleur d’accent')
   await page.locator('#accent-hex').fill('#b45309')
   await page.locator('#accent-hex').blur()
   await expect.poll(() => frame.locator('.title').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(180, 83, 9)')
@@ -119,10 +134,10 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await expect.poll(() => frame.locator('.title').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(5, 150, 105)')
   await page.keyboard.press('Escape')
 
-  await page.getByRole('button', { name: 'Thème', exact: true }).click()
+  await openMoreSub(page, 'Thème')
   await page.getByRole('menuitemradio', { name: 'Serif' }).click()
   await expect.poll(() => frame.locator('body').getAttribute('class')).toBe('theme-serif')
-  await page.getByRole('button', { name: 'Thème', exact: true }).click()
+  await openMoreSub(page, 'Thème')
   await page.getByRole('menuitemradio', { name: 'Classique' }).click()
   await expect.poll(() => frame.locator('body').getAttribute('class')).toBe('theme-classique')
 
@@ -157,24 +172,24 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
       ;(window as Window & { __printed?: boolean }).__printed = true
     }
   })
-  await page.getByRole('button', { name: 'Fichiers' }).click()
+  await page.getByRole('button', { name: 'Exporter' }).click()
   await page.getByRole('menuitem', { name: 'Imprimer' }).click()
   await expect.poll(() => page.evaluate(() => (window as Window & { __printed?: boolean }).__printed)).toBe(true)
 
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Fichiers' }).click()
-  await page.getByRole('menuitem', { name: 'Exporter PDF' }).click()
+  await page.getByRole('button', { name: 'Exporter' }).click()
+  await page.getByRole('menuitem', { name: 'Exporter en PDF' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('cv.pdf')
 
   const htmlDownloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Fichiers' }).click()
+  await page.getByRole('button', { name: 'Exporter' }).click()
   await page.getByRole('menuitem', { name: 'Exporter HTML' }).click()
   expect((await htmlDownloadPromise).suggestedFilename()).toBe('cv.html')
 
   const markdownDownloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Fichiers' }).click()
-  await page.getByRole('menuitem', { name: 'Exporter Markdown' }).click()
+  await page.getByRole('button', { name: 'Exporter' }).click()
+  await page.getByRole('menuitem', { name: 'Exporter en Markdown' }).click()
   expect((await markdownDownloadPromise).suggestedFilename()).toBe('cv.md')
 
   await page.getByRole('button', { name: 'Accroche', exact: true }).click()

@@ -202,6 +202,110 @@ export function currentMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
+export interface ParsedCvDate {
+  year: number
+  month: number | null
+}
+
+/** Accepte AAAA ou AAAA-MM. */
+export function parseCvDate(value: string): ParsedCvDate | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const match = trimmed.match(/^(\d{4})(?:-(\d{2}))?$/)
+  if (!match) return null
+  const year = Number(match[1])
+  if (year < 1900 || year > 2100) return null
+  if (!match[2]) return { year, month: null }
+  const month = Number(match[2])
+  if (month < 1 || month > 12) return null
+  return { year, month }
+}
+
+export function formatCvDate(year: number, month: number | null): string {
+  if (!Number.isInteger(year) || year < 1900 || year > 2100) return ''
+  if (month == null) return String(year)
+  if (!Number.isInteger(month) || month < 1 || month > 12) return String(year)
+  return `${year}-${String(month).padStart(2, '0')}`
+}
+
+/** Affichage court AAAA-MM → MM/AAAA, AAAA → AAAA. */
+export function formatCvDateLabel(value: string): string {
+  if (!value.trim()) return ''
+  const parsed = parseCvDate(value)
+  if (!parsed) return value
+  return parsed.month == null ? String(parsed.year) : `${String(parsed.month).padStart(2, '0')}/${parsed.year}`
+}
+
+export function formatCvDateRange(start: string, end: string, presentLabel: string): string {
+  const from = formatCvDateLabel(start)
+  if (!start.trim() && !end.trim()) return ''
+  const to = end.trim() ? formatCvDateLabel(end) : presentLabel
+  if (!from) return to === presentLabel ? '' : to
+  return `${from} – ${to}`
+}
+
+/** Plus grand = plus récent. Chaîne vide → 0. */
+export function dateSortValue(value: string): number {
+  const parsed = parseCvDate(value)
+  if (!parsed) return 0
+  return parsed.year * 100 + (parsed.month ?? 0)
+}
+
+export function isDateRangeValid(start: string, end: string): boolean {
+  if (!end.trim()) return true
+  if (!start.trim()) return true
+  return dateSortValue(start) <= dateSortValue(end)
+}
+
+/** Clamp `value` dans [min, max] quand ces bornes sont des dates valides. */
+export function clampCvDate(value: string, min = '', max = ''): string {
+  if (!value.trim()) return value
+  let next = value
+  if (min.trim() && dateSortValue(next) < dateSortValue(min)) next = min
+  if (max.trim() && dateSortValue(next) > dateSortValue(max)) next = max
+  return next
+}
+
+function compareRecency(
+  aOngoing: boolean,
+  aPrimary: number,
+  aSecondary: number,
+  bOngoing: boolean,
+  bPrimary: number,
+  bSecondary: number,
+): number {
+  if (aOngoing !== bOngoing) return Number(bOngoing) - Number(aOngoing)
+  if (aPrimary !== bPrimary) return bPrimary - aPrimary
+  return bSecondary - aSecondary
+}
+
+/** En cours (fin vide + début renseigné) d’abord, puis fin, puis début. */
+export function sortWorkByRecency(items: readonly WorkItem[]): WorkItem[] {
+  return items.slice().sort((a, b) => compareRecency(
+    a.endDate === '' && Boolean(a.startDate),
+    dateSortValue(a.endDate || a.startDate),
+    dateSortValue(a.startDate),
+    b.endDate === '' && Boolean(b.startDate),
+    dateSortValue(b.endDate || b.startDate),
+    dateSortValue(b.startDate),
+  ))
+}
+
+export function sortEducationByRecency(items: readonly EducationItem[]): EducationItem[] {
+  return items.slice().sort((a, b) => compareRecency(
+    a.endDate === '' && Boolean(a.startDate),
+    dateSortValue(a.endDate || a.startDate),
+    dateSortValue(a.startDate),
+    b.endDate === '' && Boolean(b.startDate),
+    dateSortValue(b.endDate || b.startDate),
+    dateSortValue(b.startDate),
+  ))
+}
+
+export function sortCertificatesByRecency(items: readonly CertificateItem[]): CertificateItem[] {
+  return items.slice().sort((a, b) => dateSortValue(b.date) - dateSortValue(a.date))
+}
+
 export function reorderDirection(event: {
   altKey: boolean
   key: string

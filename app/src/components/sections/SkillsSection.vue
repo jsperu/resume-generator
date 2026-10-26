@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plus } from '@lucide/vue'
 import { computed } from 'vue'
 import AiAssist from '@/components/AiAssist.vue'
 import { Button } from '@/components/ui/button'
@@ -61,7 +62,10 @@ function onKey(event: KeyboardEvent, index: number) {
       <h2 id="skills-heading">{{ t.sections.skills }}</h2>
       <div class="toolbar">
         <AiAssist section="skills" />
-        <Button type="button" variant="outline" size="sm" @click="addCategory">{{ t.addCategory }}</Button>
+        <Button type="button" variant="outline" size="sm" class="gap-1.5" @click="addCategory">
+          <Plus class="size-3.5" />
+          {{ t.addCategory }}
+        </Button>
       </div>
     </div>
     <p v-if="!categories.length" class="empty">{{ t.emptySkills }}</p>

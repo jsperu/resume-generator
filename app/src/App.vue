@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Eye, List, Pencil } from '@lucide/vue'
 import { onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import AppHeader from '@/components/AppHeader.vue'
 import FilLoader from '@/components/FilLoader.vue'
@@ -93,10 +94,19 @@ function showPreviewPane() {
       </ResizablePanelGroup>
 
       <Tabs v-else v-model="mobilePane" class="min-h-0 flex-1 gap-0">
-        <TabsList class="grid w-full grid-cols-3 rounded-none">
-          <TabsTrigger value="sections">{{ t.sectionsTab }}</TabsTrigger>
-          <TabsTrigger value="edit">{{ t.editPane }}</TabsTrigger>
-          <TabsTrigger value="preview">{{ t.previewPane }}</TabsTrigger>
+        <TabsList class="grid h-12 w-full grid-cols-3 rounded-none">
+          <TabsTrigger value="sections" class="gap-1.5">
+            <List class="size-3.5" />
+            {{ t.sectionsTab }}
+          </TabsTrigger>
+          <TabsTrigger value="edit" class="gap-1.5">
+            <Pencil class="size-3.5" />
+            {{ t.editPane }}
+          </TabsTrigger>
+          <TabsTrigger value="preview" class="gap-1.5">
+            <Eye class="size-3.5" />
+            {{ t.previewPane }}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="sections" class="min-h-0 flex-1 overflow-hidden">
           <SectionNav />

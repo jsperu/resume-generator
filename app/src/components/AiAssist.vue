@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Sparkles } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { ApiError, fetchAiStatus, improveSection } from '@/api/client'
 import FilLoader from '@/components/FilLoader.vue'
@@ -144,7 +145,8 @@ function decline() {
 </script>
 
 <template>
-  <Button type="button" variant="outline" size="sm" :disabled="!store.active" @click="run">
+  <Button type="button" variant="outline" size="sm" class="gap-1.5" :disabled="!store.active" @click="run">
+    <Sparkles class="size-3.5" />
     {{ t.improve }}
   </Button>
 
