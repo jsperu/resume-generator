@@ -45,6 +45,25 @@ function sanitizeVariant(input: Variant): Variant {
   }
 }
 
+/** « Exemple », puis « Exemple 2 », « Exemple 3 », … */
+export function nextUniqueName(base: string, taken: Iterable<string>): string {
+  const root = base.trim() || 'CV'
+  const used = new Set(taken)
+  if (!used.has(root)) return root
+  let index = 2
+  while (used.has(`${root} ${index}`)) index += 1
+  return `${root} ${index}`
+}
+
+function dedupeVariantNames(list: Variant[]): Variant[] {
+  const used = new Set<string>()
+  return list.map((variant) => {
+    const name = nextUniqueName(variant.name, used)
+    used.add(name)
+    return name === variant.name ? variant : { ...variant, name }
+  })
+}
+
 export const useResumeStore = defineStore('resume', () => {
   const variants = ref<Variant[]>([])
   const activeId = ref('')
@@ -88,7 +107,7 @@ export const useResumeStore = defineStore('resume', () => {
       try {
         const parsed = JSON.parse(raw) as StoredState
         if (Array.isArray(parsed.variants) && parsed.variants.length > 0) {
-          const next = parsed.variants.map(sanitizeVariant)
+          const next = dedupeVariantNames(parsed.variants.map(sanitizeVariant))
           variants.value = next
           activeId.value = next.some((variant) => variant.id === parsed.activeId) ? parsed.activeId! : next[0].id
         }
@@ -99,12 +118,20 @@ export const useResumeStore = defineStore('resume', () => {
     }
     hydrating.value = false
     loaded.value = true
+    if (variants.value.length) persist()
+  }
+
+  function uniqueName(base: string, excludeId = '') {
+    return nextUniqueName(
+      base,
+      variants.value.filter((variant) => variant.id !== excludeId).map((variant) => variant.name),
+    )
   }
 
   function createVariant(name: string, data: Resume, lang: CvLang = 'fr', accent = DEFAULT_ACCENT, theme: CvTheme = DEFAULT_THEME) {
     const variant: Variant = {
       id: newId(),
-      name,
+      name: uniqueName(name),
       updatedAt: new Date().toISOString(),
       lang,
       accent: normalizeAccent(accent) ?? DEFAULT_ACCENT,
@@ -116,9 +143,10 @@ export const useResumeStore = defineStore('resume', () => {
     return variant.id
   }
 
-  async function seedExample(name: string) {
+  async function seedExample(fallbackName: string) {
     const data = await fetchExample()
-    return createVariant(name, data, 'fr', DEFAULT_ACCENT)
+    const fromResume = data.basics.name.trim()
+    return createVariant(fromResume || fallbackName, data, 'fr', DEFAULT_ACCENT)
   }
 
   function setActive(id: string) {
@@ -128,7 +156,7 @@ export const useResumeStore = defineStore('resume', () => {
   function renameActive(name: string) {
     const current = active.value
     if (!current) return
-    current.name = name
+    current.name = uniqueName(name, current.id)
     current.updatedAt = new Date().toISOString()
   }
 

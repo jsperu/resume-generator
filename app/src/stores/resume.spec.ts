@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { blankResume } from '@/lib/cv'
-import { useResumeStore } from './resume'
+import { nextUniqueName, useResumeStore } from './resume'
 
 describe('resume store', () => {
   beforeEach(() => {
@@ -118,5 +118,34 @@ describe('resume store', () => {
     expect(store.undo()).toBe(true)
     expect(store.active?.data.basics.tagline).toBe('Avant')
     expect(store.canUndo).toBe(false)
+  })
+
+  it('uniquifies colliding variant names on create and load', () => {
+    expect(nextUniqueName('Exemple', [])).toBe('Exemple')
+    expect(nextUniqueName('Exemple', ['Exemple'])).toBe('Exemple 2')
+    expect(nextUniqueName('Exemple', ['Exemple', 'Exemple 2'])).toBe('Exemple 3')
+
+    const store = useResumeStore()
+    store.ensureLoaded()
+    store.createVariant('Exemple', blankResume())
+    store.createVariant('Exemple', blankResume())
+    store.createVariant('Exemple', blankResume())
+    expect(store.variants.map((variant) => variant.name)).toEqual(['Exemple', 'Exemple 2', 'Exemple 3'])
+
+    localStorage.setItem('resume-generator.variants', JSON.stringify({
+      variants: [
+        { id: 'a', name: 'Exemple', updatedAt: '2024-01-01T00:00:00.000Z', lang: 'fr', accent: '#1f2937', theme: 'classique', data: blankResume() },
+        { id: 'b', name: 'Exemple', updatedAt: '2024-01-02T00:00:00.000Z', lang: 'fr', accent: '#1f2937', theme: 'classique', data: blankResume() },
+        { id: 'c', name: 'Exemple', updatedAt: '2024-01-03T00:00:00.000Z', lang: 'fr', accent: '#1f2937', theme: 'classique', data: blankResume() },
+      ],
+      activeId: 'b',
+    }))
+    store.$dispose()
+    setActivePinia(createPinia())
+    const restored = useResumeStore()
+    restored.ensureLoaded()
+    expect(restored.variants.map((variant) => variant.name)).toEqual(['Exemple', 'Exemple 2', 'Exemple 3'])
+    expect(restored.activeId).toBe('b')
+    expect(restored.active?.name).toBe('Exemple 2')
   })
 })

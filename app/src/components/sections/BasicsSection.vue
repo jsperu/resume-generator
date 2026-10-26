@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plus } from '@lucide/vue'
 import { computed } from 'vue'
 import AiAssist from '@/components/AiAssist.vue'
 import { Button } from '@/components/ui/button'
@@ -108,7 +109,10 @@ function profileLabel(profile: Profile, index: number) {
           @remove="removeProfile(index)"
         />
       </article>
-      <Button type="button" variant="outline" size="sm" @click="addProfile">{{ t.addProfile }}</Button>
+      <Button type="button" variant="outline" size="sm" class="gap-1.5" @click="addProfile">
+        <Plus class="size-3.5" />
+        {{ t.addProfile }}
+      </Button>
     </div>
 
     <Field :label="t.fields.summary" :model-value="basics.summary" multiline @update:model-value="setField('summary', $event)" />

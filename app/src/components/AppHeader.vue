@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Moon, PanelLeft, Sun } from '@lucide/vue'
-import { inject, ref, watch } from 'vue'
-import { ApiError, fetchExample, requestDocument, requestPdf, validateResume } from '@/api/client'
+import { ChevronDown, Download, Ellipsis, Moon, PanelLeft, Plus, Sun, Undo2, Upload } from '@lucide/vue'
+import { inject, nextTick, ref, watch } from 'vue'
+import { ApiError, requestDocument, requestPdf, validateResume } from '@/api/client'
 import FilLockup from '@/components/FilLockup.vue'
 import ImportDialog from '@/components/ImportDialog.vue'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
@@ -44,12 +47,12 @@ const { theme, applyTheme } = useTheme()
 const printPreview = inject<() => boolean>('printPreview', () => false)
 
 const fileInput = ref<HTMLInputElement | null>(null)
+const importAccept = ref('.json,application/json')
 const accentDraft = ref(DEFAULT_ACCENT)
 const accentInvalid = ref(false)
 const renameOpen = ref(false)
 const renameDraft = ref('')
 const deleteOpen = ref(false)
-const exampleOpen = ref(false)
 
 const { open: importOpen, repairs: importRepairs, start: startImport, confirm: confirmImport, cancel: cancelImport } = useImportFlow({
   lang: () => active()?.lang ?? 'fr',
@@ -85,17 +88,6 @@ function onDelete() {
   deleteOpen.value = false
 }
 
-async function onExample() {
-  exampleOpen.value = false
-  try {
-    const data = await fetchExample()
-    store.importResume(data)
-    show({ tone: 'ok', title: t.value.exampleLoaded, errors: [] })
-  } catch {
-    show({ tone: 'error', title: t.value.networkError, errors: [] })
-  }
-}
-
 function onColor(event: Event) {
   const value = (event.target as HTMLInputElement).value
   accentInvalid.value = false
@@ -117,8 +109,22 @@ function setVariant(value: unknown) {
   if (typeof value === 'string') store.setActive(value)
 }
 
+function formatVariantDate(iso: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString(store.uiLang === 'en' ? 'en-GB' : 'fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
 function setTheme(value: unknown) {
   if (isCvTheme(value)) store.setTheme(value)
+}
+
+function setUiLang(value: unknown) {
+  if (value === 'fr' || value === 'en') store.setUiLang(value)
 }
 
 async function onExportJson() {
@@ -197,6 +203,18 @@ async function onImport(event: Event) {
   input.value = ''
   if (file) await startImport(file)
 }
+
+async function pickImport(kind: 'json' | 'markdown') {
+  importAccept.value = kind === 'json'
+    ? '.json,application/json'
+    : '.md,.markdown,text/markdown'
+  await nextTick()
+  fileInput.value?.click()
+}
+
+function onImportPdfSoon() {
+  show({ tone: 'error', title: t.value.importPdfSoon, errors: [] })
+}
 </script>
 
 <template>
@@ -217,96 +235,146 @@ async function onImport(event: Event) {
     </button>
 
     <div class="ml-auto flex items-center gap-1">
-      <Button v-if="store.canUndo" type="button" variant="ghost" size="sm" @click="store.undo()">{{ t.undo }}</Button>
+      <Button
+        v-if="store.canUndo"
+        type="button"
+        variant="ghost"
+        size="icon"
+        :aria-label="t.undo"
+        @click="store.undo()"
+      >
+        <Undo2 />
+      </Button>
 
       <DropdownMenu v-if="store.active">
         <DropdownMenuTrigger as-child>
-          <Button type="button" variant="outline" size="sm" class="max-w-40" :aria-label="t.variant">
-            <span class="truncate">{{ store.active.name }}</span>
+          <Button type="button" variant="outline" size="sm" class="gap-1.5" :aria-label="t.fileMenu">
+            {{ t.fileMenu }}
+            <ChevronDown class="size-3.5 shrink-0 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-56">
-          <DropdownMenuLabel>{{ t.variant }}</DropdownMenuLabel>
+        <DropdownMenuContent align="end" class="w-64">
+          <DropdownMenuItem @click="onNew">
+            <Plus class="size-3.5" />
+            {{ t.new }}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>{{ t.recentCvs }}</DropdownMenuLabel>
           <DropdownMenuRadioGroup :model-value="store.activeId" @update:model-value="setVariant">
-            <DropdownMenuRadioItem v-for="variant in store.variants" :key="variant.id" :value="variant.id">
-              {{ variant.name }}
+            <DropdownMenuRadioItem
+              v-for="variant in store.variants"
+              :key="variant.id"
+              :value="variant.id"
+              class="items-start py-2"
+            >
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span class="truncate">{{ variant.name }}</span>
+                <span class="font-mono text-[0.68rem] tracking-wide text-muted-foreground">
+                  {{ formatVariantDate(variant.updatedAt) }}
+                </span>
+              </span>
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem @click="onNew">{{ t.new }}</DropdownMenuItem>
           <DropdownMenuItem @click="onDuplicate">{{ t.duplicate }}</DropdownMenuItem>
           <DropdownMenuItem @click="openRename">{{ t.rename }}</DropdownMenuItem>
-          <DropdownMenuItem @click="exampleOpen = true">{{ t.loadExample }}</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" @click="deleteOpen = true">{{ t.delete }}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <DropdownMenu v-if="store.active">
+      <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button type="button" variant="outline" size="sm" :aria-label="t.accent">
-            <span class="size-3 rounded-full border" :style="{ background: store.active.accent }" />
-            {{ t.accent }}
+          <Button type="button" variant="outline" size="sm" class="gap-1.5" :aria-label="t.importMenu" :disabled="!store.active">
+            <Upload class="size-3.5" />
+            <span class="hidden sm:inline">{{ t.importMenu }}</span>
+            <ChevronDown class="size-3.5 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-64 space-y-2 p-3">
-          <div class="field">
-            <Label for="accent">{{ t.accent }}</Label>
-            <input id="accent" class="h-9 w-full" type="color" :value="store.active.accent" @input="onColor" />
-          </div>
-          <div class="field">
-            <Label for="accent-hex">{{ t.accentHex }}</Label>
-            <Input
-              id="accent-hex"
-              :model-value="accentDraft"
-              spellcheck="false"
-              maxlength="7"
-              :aria-invalid="accentInvalid || undefined"
-              :aria-describedby="accentInvalid ? 'accent-error' : undefined"
-              @update:model-value="accentDraft = String($event)"
-              @blur="commitAccent"
-            />
-            <p v-if="accentInvalid" id="accent-error" class="field-error">{{ t.accentInvalid }}</p>
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu v-if="store.active">
-        <DropdownMenuTrigger as-child>
-          <Button type="button" variant="outline" size="sm" :aria-label="t.theme">
-            {{ t.themes[store.active.theme] }}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuRadioGroup :model-value="store.active.theme" @update:model-value="setTheme">
-            <DropdownMenuRadioItem v-for="id in CV_THEMES" :key="id" :value="id">
-              {{ t.themes[id] }}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
+        <DropdownMenuContent align="end" class="w-52">
+          <DropdownMenuItem @click="pickImport('json')">{{ t.importJson }}</DropdownMenuItem>
+          <DropdownMenuItem @click="pickImport('markdown')">{{ t.importMarkdown }}</DropdownMenuItem>
+          <DropdownMenuItem @click="onImportPdfSoon">{{ t.importPdf }}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button type="button" variant="outline" size="sm" :aria-label="t.fileActions" :disabled="!store.active">
-            {{ t.fileActions }}
+          <Button type="button" size="sm" class="gap-1.5" :aria-label="t.exportMenu" :disabled="!store.active">
+            <Download class="size-3.5" />
+            <span class="hidden sm:inline">{{ t.exportMenu }}</span>
+            <ChevronDown class="size-3.5 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem @click="onHome">{{ t.home }}</DropdownMenuItem>
-          <DropdownMenuItem @click="fileInput?.click()">{{ t.import }}</DropdownMenuItem>
-          <DropdownMenuItem @click="onExportJson">{{ t.exportJson }}</DropdownMenuItem>
-          <DropdownMenuItem @click="onExportDocument('/api/html', 'cv.html', t.htmlOk)">{{ t.exportHtml }}</DropdownMenuItem>
-          <DropdownMenuItem @click="onExportDocument('/api/markdown', 'cv.md', t.markdownOk)">{{ t.exportMarkdown }}</DropdownMenuItem>
+        <DropdownMenuContent align="end" class="w-56">
           <DropdownMenuItem @click="onExportPdf">{{ t.exportPdf }}</DropdownMenuItem>
+          <DropdownMenuItem @click="onExportDocument('/api/markdown', 'cv.md', t.markdownOk)">{{ t.exportMarkdown }}</DropdownMenuItem>
+          <DropdownMenuItem @click="onExportJson">{{ t.exportJson }}</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem @click="onExportDocument('/api/html', 'cv.html', t.htmlOk)">{{ t.exportHtml }}</DropdownMenuItem>
           <DropdownMenuItem @click="onPrint">{{ t.print }}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <div class="flex items-center" role="group" :aria-label="t.uiLanguage">
-        <Button type="button" size="sm" :variant="store.uiLang === 'fr' ? 'default' : 'ghost'" :aria-pressed="store.uiLang === 'fr'" @click="store.setUiLang('fr')">FR</Button>
-        <Button type="button" size="sm" :variant="store.uiLang === 'en' ? 'default' : 'ghost'" :aria-pressed="store.uiLang === 'en'" @click="store.setUiLang('en')">EN</Button>
-      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <Button type="button" variant="outline" size="icon" :aria-label="t.moreActions" :disabled="!store.active">
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-56">
+          <DropdownMenuItem @click="onHome">{{ t.home }}</DropdownMenuItem>
+          <DropdownMenuSeparator />
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <span class="mr-2 size-3 shrink-0 rounded-full border" :style="{ background: store.active?.accent }" />
+              {{ t.accent }}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent class="w-64 space-y-2 p-3">
+              <div class="field">
+                <Label for="accent">{{ t.accent }}</Label>
+                <input id="accent" class="h-9 w-full" type="color" :value="store.active?.accent" @input="onColor" />
+              </div>
+              <div class="field">
+                <Label for="accent-hex">{{ t.accentHex }}</Label>
+                <Input
+                  id="accent-hex"
+                  :model-value="accentDraft"
+                  spellcheck="false"
+                  maxlength="7"
+                  :aria-invalid="accentInvalid || undefined"
+                  :aria-describedby="accentInvalid ? 'accent-error' : undefined"
+                  @update:model-value="accentDraft = String($event)"
+                  @blur="commitAccent"
+                />
+                <p v-if="accentInvalid" id="accent-error" class="field-error">{{ t.accentInvalid }}</p>
+              </div>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{{ t.theme }}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup :model-value="store.active?.theme" @update:model-value="setTheme">
+                <DropdownMenuRadioItem v-for="id in CV_THEMES" :key="id" :value="id">
+                  {{ t.themes[id] }}
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{{ t.uiLanguage }}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup :model-value="store.uiLang" @update:model-value="setUiLang">
+                <DropdownMenuRadioItem value="fr">{{ t.french }}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="en">{{ t.english }}</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <Button type="button" variant="ghost" size="icon" :aria-label="theme === 'dark' ? t.themeToLight : t.themeToDark" @click="applyTheme(theme === 'dark' ? 'light' : 'dark')">
         <Sun v-if="theme === 'dark'" />
@@ -314,7 +382,7 @@ async function onImport(event: Event) {
       </Button>
     </div>
 
-    <input ref="fileInput" class="sr-only" type="file" accept="application/json,.json" tabindex="-1" @change="onImport" />
+    <input ref="fileInput" class="sr-only" type="file" :accept="importAccept" tabindex="-1" @change="onImport" />
 
     <Dialog v-model:open="renameOpen">
       <DialogContent>
@@ -342,19 +410,6 @@ async function onImport(event: Event) {
         <DialogFooter>
           <Button type="button" variant="outline" @click="deleteOpen = false">{{ t.cancel }}</Button>
           <Button type="button" variant="destructive" @click="onDelete">{{ t.confirmDelete }}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-
-    <Dialog v-model:open="exampleOpen">
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{{ t.confirmExampleTitle }}</DialogTitle>
-          <DialogDescription>{{ t.confirmExampleBody }}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="outline" @click="exampleOpen = false">{{ t.cancel }}</Button>
-          <Button type="button" @click="onExample">{{ t.confirmExample }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

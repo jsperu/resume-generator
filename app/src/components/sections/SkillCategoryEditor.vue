@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import Field from '@/components/Field.vue'
@@ -160,6 +161,9 @@ function skillLabel(skill: string, index: number) {
         @remove="removeSkill(skillIndex)"
       />
     </div>
-    <Button type="button" variant="outline" size="sm" @click="addSkill">{{ t.addSkill }}</Button>
+    <Button type="button" variant="outline" size="sm" class="gap-1.5" @click="addSkill">
+      <Plus class="size-3.5" />
+      {{ t.addSkill }}
+    </Button>
   </article>
 </template>

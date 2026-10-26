@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plus } from '@lucide/vue'
 import { computed } from 'vue'
 import AiAssist from '@/components/AiAssist.vue'
 import { Button } from '@/components/ui/button'
@@ -64,7 +65,10 @@ function label(index: number) {
       <h2 id="interests-heading">{{ t.sections.interests }}</h2>
       <div class="toolbar">
         <AiAssist section="interests" />
-        <Button type="button" variant="outline" size="sm" @click="addItem">{{ t.addInterest }}</Button>
+        <Button type="button" variant="outline" size="sm" class="gap-1.5" @click="addItem">
+          <Plus class="size-3.5" />
+          {{ t.addInterest }}
+        </Button>
       </div>
     </div>
     <p v-if="!items.length" class="empty">{{ t.emptyInterests }}</p>

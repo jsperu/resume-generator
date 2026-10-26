@@ -1,21 +1,34 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { Plus } from '@lucide/vue'
+import { computed, onMounted } from 'vue'
 import AiAssist from '@/components/AiAssist.vue'
+import DateField from '@/components/DateField.vue'
 import { Button } from '@/components/ui/button'
 import Field from '@/components/Field.vue'
 import ItemToolbar from '@/components/ItemToolbar.vue'
 import { useUi } from '@/composables/useUi'
 import { focusMovedItem } from '@/lib/focus'
-import { itemKey, moveItem, reorderDirection } from '@/lib/cv'
+import { itemKey, moveItem, reorderDirection, sortCertificatesByRecency } from '@/lib/cv'
 import { useResumeStore } from '@/stores/resume'
 
 const store = useResumeStore()
 const t = useUi()
 const items = computed(() => store.active?.data.certificates ?? [])
 
+function ensureSorted() {
+  const before = items.value
+  const sorted = sortCertificatesByRecency(before)
+  if (sorted.every((item, index) => item === before[index])) return
+  store.update((data) => {
+    data.certificates = sorted
+  })
+}
+
+onMounted(() => ensureSorted())
+
 function addItem() {
   store.update((data) => {
-    data.certificates.push({ name: '', issuer: '', date: '' })
+    data.certificates.unshift({ name: '', issuer: '', date: '' })
   })
 }
 
@@ -32,9 +45,16 @@ function remove(index: number) {
   })
 }
 
-function setField(index: number, key: 'name' | 'issuer' | 'date', value: string) {
+function setField(index: number, key: 'name' | 'issuer', value: string) {
   store.update((data) => {
     data.certificates[index][key] = value
+  })
+}
+
+function setDate(index: number, value: string) {
+  store.update((data) => {
+    data.certificates[index].date = value
+    data.certificates = sortCertificatesByRecency(data.certificates)
   })
 }
 
@@ -57,7 +77,10 @@ function label(index: number) {
       <h2 id="certificates-heading">{{ t.sections.certificates }}</h2>
       <div class="toolbar">
         <AiAssist section="certificates" />
-        <Button type="button" variant="outline" size="sm" @click="addItem">{{ t.addCertificate }}</Button>
+        <Button type="button" variant="outline" size="sm" class="gap-1.5" @click="addItem">
+          <Plus class="size-3.5" />
+          {{ t.addCertificate }}
+        </Button>
       </div>
     </div>
     <p v-if="!items.length" class="empty">{{ t.emptyCertificates }}</p>
@@ -65,7 +88,11 @@ function label(index: number) {
       <Field :label="t.fields.certName" :model-value="item.name" @update:model-value="setField(index, 'name', $event)" />
       <div class="grid-2">
         <Field :label="t.fields.issuer" :model-value="item.issuer" @update:model-value="setField(index, 'issuer', $event)" />
-        <Field :label="t.fields.certDate" :model-value="item.date" placeholder="2019" :spellcheck="false" @update:model-value="setField(index, 'date', $event)" />
+        <DateField
+          :label="t.fields.certDate"
+          :model-value="item.date"
+          @update:model-value="setDate(index, $event)"
+        />
       </div>
       <ItemToolbar
         :focus-id="`certificate-${index}`"

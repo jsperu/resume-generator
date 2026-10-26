@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Label } from '@/components/ui/label'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  Award,
+  Briefcase,
+  GraduationCap,
+  Heart,
+  Languages,
+  MessageSquareQuote,
+  User,
+  Wrench,
+} from '@lucide/vue'
+import { computed, type Component } from 'vue'
 import {
   Sidebar,
   SidebarContent,
@@ -22,11 +24,20 @@ import {
 } from '@/components/ui/sidebar'
 import { useShell, type SectionId } from '@/composables/shell'
 import { useUi } from '@/composables/useUi'
-import { useResumeStore } from '@/stores/resume'
 
-const store = useResumeStore()
 const t = useUi()
 const { section, selectSection } = useShell()
+
+const icons: Record<SectionId, Component> = {
+  profile: User,
+  tagline: MessageSquareQuote,
+  skills: Wrench,
+  work: Briefcase,
+  education: GraduationCap,
+  certificates: Award,
+  languages: Languages,
+  interests: Heart,
+}
 
 const items = computed(() => [
   ['profile', t.value.sections.basics],
@@ -38,35 +49,22 @@ const items = computed(() => [
   ['languages', t.value.sections.languages],
   ['interests', t.value.sections.interests],
 ] as [SectionId, string][])
-
-function onVariant(value: unknown) {
-  if (typeof value === 'string') store.setActive(value)
-}
 </script>
 
 <template>
   <SidebarProvider class="h-full !min-h-0 !w-full">
     <Sidebar collapsible="none" class="h-full !w-full border-r">
-      <SidebarHeader class="gap-2 p-3">
-        <Label for="variant">{{ t.variant }}</Label>
-        <Select :model-value="store.activeId" @update:model-value="onVariant">
-          <SelectTrigger id="variant" class="w-full">
-            <SelectValue :placeholder="t.variant" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="variant in store.variants" :key="variant.id" :value="variant.id">
-              {{ variant.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+      <SidebarHeader class="p-3">
+        <p class="text-sm font-medium">{{ t.sectionsLabel }}</p>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>{{ t.sectionsLabel }}</SidebarGroupLabel>
+          <SidebarGroupLabel class="sr-only">{{ t.sectionsLabel }}</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem v-for="item in items" :key="item[0]">
               <SidebarMenuButton type="button" :is-active="section === item[0]" @click="selectSection(item[0])">
-                {{ item[1] }}
+                <component :is="icons[item[0]]" />
+                <span>{{ item[1] }}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
