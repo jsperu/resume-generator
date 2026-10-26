@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.4.0](https://github.com/jsperu/resume-generator/compare/v2.3.1...v2.4.0) (2026-10-26)
+
+### Features
+
+* simplifier l’UI éditeur (header, dates, onglets, noms CV) ([5a71d8e](https://github.com/jsperu/resume-generator/commit/5a71d8e9fe2b4371719ab10b345d3492a27d1cc5))
+
 ## [2.3.1](https://github.com/jsperu/resume-generator/compare/v2.3.0...v2.3.1) (2026-10-25)
 
 ### Bug Fixes
