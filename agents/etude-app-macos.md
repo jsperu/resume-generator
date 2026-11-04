@@ -1,11 +1,12 @@
 # Étude — Faire évoluer resume-generator vers une application macOS native
 
-**Statut** : étude technique, à valider  
-**Date** : octobre 2026  
-**Périmètre** : application desktop macOS réutilisant l'éditeur Vue existant  
-**Recommandation principale** : **Tauri 2** avec export PDF natif via `WKWebView` / `NSPrintOperation`.  
-**Repli** : Electron si l'objectif est un POC très rapide avec le serveur Node actuel.  
-**SwiftUI/AppKit** uniquement si le 100 % natif et l'App Store deviennent stratégiques.
+**Statut** : essai coquille Tauri 2 en cours (`feat/tauri-macos`)  
+**Date** : octobre–novembre 2026  
+**Périmètre** : application desktop macOS réutilisant l'éditeur Vue/Vite existant **ISO** (pas Nuxt)  
+**Cible essai** : **Tauri 2** — même `app/` que le web ; sidecar Node (`npm run app`) en dev  
+**Contrat sync** : `app/src/platform/` (transport HTTP aujourd’hui ; invoke plus tard)  
+**Repli** : Electron si la coquille / le PDF WebKit bloquent.  
+**SwiftUI/AppKit** : hors périmètre tant que le web reste une surface officielle.
 
 ---
 

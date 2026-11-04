@@ -1,0 +1,3 @@
+# Garde les artefacts Rust dans src-tauri/target (évite un CARGO_TARGET_DIR externe).
+[build]
+target-dir = "target"

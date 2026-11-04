@@ -6,23 +6,42 @@ import { useUi } from '@/composables/useUi'
 import { useResumeStore } from '@/stores/resume'
 
 const PAGE_WIDTH = 794
+const PAGE_HEIGHT = Math.round(PAGE_WIDTH * 1.414)
+const SCALE_EPS = 0.002
+const HEIGHT_EPS = 2
+
 const store = useResumeStore()
 const t = useUi()
 const sheet = ref<HTMLElement | null>(null)
 const frame = ref<HTMLIFrameElement | null>(null)
 const scale = ref(1)
-const frameHeight = ref(Math.round(PAGE_WIDTH * 1.414))
+const frameHeight = ref(PAGE_HEIGHT)
 let observer: ResizeObserver | undefined
+let measureRaf = 0
 
 const json = computed(() => JSON.stringify(store.active?.data ?? {}, null, 2))
 
 function measure() {
   const host = sheet.value
   if (!host) return
+
+  // Largeur hors padding horizontal (1rem de chaque côté) — sans laisser le scale
+  // réintroduire une scrollbar qui ferait osciller le ratio.
   const available = Math.max(host.clientWidth - 32, 0)
-  scale.value = available > 0 ? Math.min(1, available / PAGE_WIDTH) : 1
-  const contentHeight = frame.value?.contentDocument?.body?.scrollHeight ?? Math.round(PAGE_WIDTH * 1.414)
-  frameHeight.value = Math.max(Math.ceil(contentHeight) + 8, Math.round(PAGE_WIDTH * 1.414))
+  const nextScale = available > 0 ? Math.min(1, available / PAGE_WIDTH) : 1
+  const contentHeight = frame.value?.contentDocument?.body?.scrollHeight ?? PAGE_HEIGHT
+  const nextHeight = Math.max(Math.ceil(contentHeight) + 8, PAGE_HEIGHT)
+
+  if (Math.abs(nextScale - scale.value) > SCALE_EPS) scale.value = nextScale
+  if (Math.abs(nextHeight - frameHeight.value) > HEIGHT_EPS) frameHeight.value = nextHeight
+}
+
+function scheduleMeasure() {
+  if (measureRaf) cancelAnimationFrame(measureRaf)
+  measureRaf = requestAnimationFrame(() => {
+    measureRaf = 0
+    measure()
+  })
 }
 
 function printPreview() {
@@ -36,12 +55,15 @@ function printPreview() {
 defineExpose({ printPreview })
 
 onMounted(() => {
-  observer = new ResizeObserver(() => measure())
+  observer = new ResizeObserver(() => scheduleMeasure())
   if (sheet.value) observer.observe(sheet.value)
-  measure()
+  scheduleMeasure()
 })
 
-onUnmounted(() => observer?.disconnect())
+onUnmounted(() => {
+  observer?.disconnect()
+  if (measureRaf) cancelAnimationFrame(measureRaf)
+})
 </script>
 
 <template>
@@ -72,7 +94,7 @@ onUnmounted(() => observer?.disconnect())
             :srcdoc="store.previewHtml"
             sandbox="allow-same-origin allow-modals"
             :style="{ height: `${frameHeight}px`, transform: `scale(${scale})` }"
-            @load="measure"
+            @load="scheduleMeasure"
           />
         </div>
       </div>

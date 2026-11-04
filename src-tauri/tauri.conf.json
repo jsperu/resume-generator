@@ -1,0 +1,43 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "resume-generator",
+  "version": "2.5.0",
+  "identifier": "com.jsperu.resume-generator",
+  "build": {
+    "frontendDist": "../app/dist",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeDevCommand": "npm run app",
+    "beforeBuildCommand": "npm run app:build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "resume-generator",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "fullscreen": false,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["dmg", "app"],
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}
