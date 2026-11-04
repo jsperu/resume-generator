@@ -2,26 +2,26 @@
 
 [![Release](https://img.shields.io/github/v/release/jsperu/resume-generator)](https://github.com/jsperu/resume-generator/releases)
 
-Un JSON par positionnement, un PDF en une colonne, lisible par les ATS. Le rendu passe par HTML et WeasyPrint. Les titres de section et les mois viennent de `i18n/fr.json` ou `i18n/en.json`.
+Un JSON par positionnement, un PDF en une colonne, lisible par les ATS. Le rendu passe par HTML et Chromium (Playwright `page.pdf`). Les titres de section et les mois viennent de `i18n/fr.json` ou `i18n/en.json`.
 
 Les données personnelles restent hors du dépôt : placez votre CV dans `data/cv.json` (dossier ignoré par git).
 
 ## Installation
 
-Node.js 18 ou plus, et WeasyPrint.
+Node.js 18 ou plus. Chromium est installé via Playwright :
 
 ```bash
-# Debian / Ubuntu
-sudo apt install weasyprint
-
-# macOS
-brew install weasyprint
-
-# ou, avec pip
-pip install weasyprint
+npm install
+# postinstall lance : npx playwright install chromium
 ```
 
-`weasyprint` doit être dans le `PATH`. À défaut, le script essaie `python3 -m weasyprint`.
+Sur un serveur CI ou une machine minimale, ajouter les dépendances système Chromium :
+
+```bash
+npx playwright install --with-deps chromium
+```
+
+Repli optionnel : `PDF_ENGINE=weasyprint` si WeasyPrint est installé sur la machine.
 
 ## Usage
 
@@ -67,7 +67,7 @@ npm install --prefix app
 npm run app
 ```
 
-Ouvrir http://127.0.0.1:5173. Le serveur local (aperçu, validation, PDF) écoute sur http://127.0.0.1:8787. WeasyPrint est nécessaire pour « Exporter PDF ». « Exporter HTML » télécharge la même page, avec le CSS intégré. « Exporter Markdown » télécharge le même texte, sans mise en page. « Imprimer » ouvre le dialogue du navigateur sur le même HTML.
+Ouvrir http://127.0.0.1:5173. Le serveur local (aperçu, validation, PDF) écoute sur http://127.0.0.1:8787. « Exporter PDF » utilise Chromium. « Exporter HTML » télécharge la même page, avec le CSS intégré. « Exporter Markdown » télécharge le même texte, sans mise en page. « Imprimer » ouvre le dialogue du navigateur sur le même HTML.
 
 ```bash
 npm run app:test
@@ -194,6 +194,8 @@ Si `main` est protégée contre les pushes directs, créez un secret `RELEASE_TO
 | Chemin | Rôle |
 |---|---|
 | `src/render.js` | `render(data, lang)` → HTML |
+| `src/chromium-pdf.js` | HTML → PDF via Chromium |
+| `src/pdf.js` | choix du moteur PDF (`chromium` par défaut) |
 | `src/markdown.js` | `toMarkdown(data, lang)` → Markdown |
 | `src/normalize.js` | adaptation JSON Resume → format local |
 | `src/parse-markdown.js` | analyse Markdown → structure JSON Resume |

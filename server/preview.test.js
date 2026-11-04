@@ -35,21 +35,21 @@ test('un brouillon vide produit quand même un HTML', () => {
   assert.ok(preview.errors.length > 0);
 });
 
-test('le PDF exemple commence par %PDF', (t) => {
+test('le PDF exemple commence par %PDF (Chromium)', async (t) => {
   try {
-    const pdf = buildPdf(example, 'en', '#059669');
+    const pdf = await buildPdf(example, 'en', '#059669');
     assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
   } catch (error) {
     if (String(error.message).includes('introuvable')) {
-      t.skip('WeasyPrint absent');
+      t.skip('Chromium Playwright absent');
       return;
     }
     throw error;
   }
 });
 
-test('buildPdf refuse un JSON invalide', () => {
-  assert.throws(() => buildPdf({ basics: {} }, 'fr'), (error) => {
+test('buildPdf refuse un JSON invalide', async () => {
+  await assert.rejects(() => buildPdf({ basics: {} }, 'fr'), (error) => {
     assert.ok(error.errors.length > 0);
     return true;
   });

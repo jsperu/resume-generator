@@ -1,3 +1,7 @@
+/**
+ * Ancien moteur PDF. Conservé pour le repli `PDF_ENGINE=weasyprint`.
+ * Le chemin par défaut est Chromium (`src/chromium-pdf.js`).
+ */
 const { spawnSync } = require('child_process');
 
 function runWeasyPrint(htmlPath, pdfPath) {
