@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.0](https://github.com/jsperu/resume-generator/compare/v2.5.0...v2.6.0) (2026-11-04)
+
+### Features
+
+* coquille Tauri macOS (sidecar Node, platform/, fix aperçu) ([ba7fec2](https://github.com/jsperu/resume-generator/commit/ba7fec20b1a6f08884f2650fec6267af7f92f00f))
+
 ## [2.5.0](https://github.com/jsperu/resume-generator/compare/v2.4.0...v2.5.0) (2026-11-04)
 
 ### Features
