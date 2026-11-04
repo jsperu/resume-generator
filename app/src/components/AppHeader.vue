@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Download, Ellipsis, Moon, PanelLeft, Plus, Sun, Undo2, Upload } from '@lucide/vue'
-import { inject, nextTick, ref, watch } from 'vue'
+import { inject, nextTick, onMounted, ref, watch } from 'vue'
+import { fetchRuntimeInfo } from '@/platform/tauri-runtime'
 import { ApiError, requestDocument, requestPdf, validateResume } from '@/api/client'
 import FilLockup from '@/components/FilLockup.vue'
 import ImportDialog from '@/components/ImportDialog.vue'
@@ -53,6 +54,16 @@ const accentInvalid = ref(false)
 const renameOpen = ref(false)
 const renameDraft = ref('')
 const deleteOpen = ref(false)
+/** Badge app desktop Rust (null hors Tauri). */
+const desktopRuntime = ref<string | null>(null)
+
+onMounted(async () => {
+  const info = await fetchRuntimeInfo()
+  if (!info) return
+  desktopRuntime.value = info.sidecar
+    ? `Tauri ${info.version} · sidecar`
+    : `Tauri ${info.version}`
+})
 
 const { open: importOpen, repairs: importRepairs, start: startImport, confirm: confirmImport, cancel: cancelImport } = useImportFlow({
   lang: () => active()?.lang ?? 'fr',
@@ -233,6 +244,11 @@ function onImportPdfSoon() {
     <button type="button" class="rounded-sm px-1 focus-visible:ring-2 focus-visible:ring-ring" :aria-label="t.home" @click="onHome">
       <FilLockup :height="48" />
     </button>
+    <span
+      v-if="desktopRuntime"
+      class="hidden max-w-[12rem] truncate font-mono text-[0.65rem] tracking-wide text-muted-foreground sm:inline"
+      :title="desktopRuntime"
+    >{{ desktopRuntime }}</span>
 
     <div class="ml-auto flex items-center gap-1">
       <Button

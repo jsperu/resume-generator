@@ -77,6 +77,18 @@ npm run app:e2e
 
 `npm run app:build` puis `node server/index.js` sert l'interface construite et l'API sur le port 8787.
 
+### App desktop macOS (essai Tauri)
+
+Même interface que le web (`app/`), dans une fenêtre native **Fil**. Prérequis : [Rust](https://rustup.rs/), Xcode Command Line Tools, et **Node.js** (sidecar API en release).
+
+```bash
+npm run tauri:dev    # Vite + API + fenêtre Tauri (commande Rust runtime_info)
+npm run tauri:build  # .app / DMG — Rust démarre le sidecar Node au lancement
+```
+
+En release, un badge « Tauri x.y · sidecar » apparaît près du logo si l’app desktop (Rust) parle correctement à l’UI. Icônes Dock/DMG : `design/fil/logo/app-icon.png` (régénérer avec `npx tauri icon design/fil/logo/app-icon.png`).
+
+
 ### Thèmes
 
 Chaque variante a un thème, choisi dans l'en-tête et enregistré avec elle :

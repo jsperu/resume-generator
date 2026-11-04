@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-runtime-info"
+description = "Autorise la commande Rust runtime_info"
+commands.allow = ["runtime_info"]

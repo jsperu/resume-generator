@@ -243,12 +243,17 @@ h2,
 .preview-sheet {
   height: 100%;
   overflow: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
   background: var(--muted);
   padding: 1rem 0;
 }
 
 .preview-scale {
   margin: 0 auto;
+  /* Le iframe garde sa taille layout non scalée ; on clippe pour ne pas
+     faire apparaître/disparaître la scrollbar du sheet (tremblement). */
+  overflow: hidden;
 }
 
 .preview-frame {
@@ -257,6 +262,7 @@ h2,
   background: white;
   transform-origin: top left;
   box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  display: block;
 }
 
 .json-view {

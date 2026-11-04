@@ -1,11 +1,12 @@
 # Étude — Faire évoluer resume-generator vers une application macOS native
 
-**Statut** : étude technique, à valider  
-**Date** : octobre 2026  
-**Périmètre** : application desktop macOS réutilisant l'éditeur Vue existant  
-**Recommandation principale** : **Tauri 2** avec export PDF natif via `WKWebView` / `NSPrintOperation`.  
-**Repli** : Electron si l'objectif est un POC très rapide avec le serveur Node actuel.  
-**SwiftUI/AppKit** uniquement si le 100 % natif et l'App Store deviennent stratégiques.
+**Statut** : essai app desktop Tauri 2 en cours (`feat/tauri-macos`)  
+**Date** : octobre–novembre 2026  
+**Périmètre** : application desktop macOS réutilisant l'éditeur Vue/Vite existant **ISO** (pas Nuxt)  
+**Cible essai** : **Tauri 2** — même `app/` que le web ; sidecar Node (`npm run app`) en dev  
+**Contrat sync** : `app/src/platform/` (transport HTTP aujourd’hui ; invoke plus tard)  
+**Repli** : Electron si l’app desktop / le PDF WebKit bloquent.  
+**SwiftUI/AppKit** : hors périmètre tant que le web reste une surface officielle.
 
 ---
 
@@ -483,7 +484,7 @@ Si non : sidecar WeasyPrint, ou Electron avec Chromium, ou conservation de Weasy
 |---|---|---:|---|
 | 0 | Cadrage et PWA Dock | 0,5 j | Décision produit documentée |
 | 1 | Abstraction plateforme | 2–3 j | Build web inchangé, interface `Transport` en place |
-| 2 | Coquille Tauri | 3–5 j | L'app s'ouvre et charge l'éditeur |
+| 2 | App desktop Tauri | 3–5 j | L'app s'ouvre et charge l'éditeur |
 | 3 | Core JS embarqué | 3–5 j | Validation, import et aperçu sans serveur |
 | 4 | PDF natif | 5–10 j | PDF A4 valide sur les cas de test |
 | 5 | UX et données natives | 5–8 j | Fichiers, menus, stockage, Keychain |
@@ -512,7 +513,7 @@ Ajouter 8–15 j si le sidecar WeasyPrint est retenu.
 
 **Sortie** : la version web fonctionne exactement comme avant, mais le front ne connaît plus HTTP directement.
 
-### 8.4 Phase 2 — Coquille Tauri
+### 8.4 Phase 2 — App desktop Tauri
 
 Prérequis : Rust, Xcode Command Line Tools.
 
@@ -799,7 +800,7 @@ Les fourchettes supposent un développeur expérimenté, hors design et hors ref
 
 Objectif : valider en 2–3 jours les deux risques majeurs.
 
-### Jour 1 — Coquille
+### Jour 1 — App desktop
 
 - [ ] Installer Rust et Xcode Command Line Tools.
 - [ ] Ajouter `@tauri-apps/cli` et `src-tauri`.
@@ -852,7 +853,7 @@ resume-generator/
     src/platform/         # transport, stockage, fichiers
   src/                    # cœur JS partagé avec la CLI
   server/                 # API web et CLI
-  src-tauri/              # coquille et commandes natives
+  src-tauri/              # app desktop et commandes natives
     src/
     tauri.conf.json
     Cargo.toml
