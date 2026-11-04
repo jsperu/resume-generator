@@ -56,3 +56,16 @@ Les PDF générés restent hors git (`output/` ou artefacts CI). Relancer :
 node scripts/spike-pdf-chromium.js --out output/spike-pdf-chromium
 ```
 
+## Multipage (complément)
+
+CV allongé (8 postes, résumé long) → **3 pages** WeasyPrint et Chromium, sur les 5 thèmes.
+
+| Contrôle | Résultat |
+|---|---|
+| Nombre de pages | Identique (3 / 3) |
+| Ordre ATS (postes, résumés, puces, chronologie) | OK des deux côtés |
+| Texte `pdftotext` | Identique classique/moderne ; wrapping seulement sur serif/compact/fil |
+| Coupures de page | Sur classique/serif, la page 2 peut commencer au milieu d’un job (puce) — **même comportement WeasyPrint et Chromium** |
+
+**Verdict multipage :** OK pour valider Chromium. Pas de régression vs WeasyPrint. Les `page-break-inside: avoid` du CSS ne sont pas parfaits aujourd’hui, mais ce n’est pas spécifique à Electron.
+
