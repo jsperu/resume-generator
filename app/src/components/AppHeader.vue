@@ -54,7 +54,7 @@ const accentInvalid = ref(false)
 const renameOpen = ref(false)
 const renameDraft = ref('')
 const deleteOpen = ref(false)
-/** Badge coquille Rust (null hors Tauri). */
+/** Badge app desktop Rust (null hors Tauri). */
 const desktopRuntime = ref<string | null>(null)
 
 onMounted(async () => {

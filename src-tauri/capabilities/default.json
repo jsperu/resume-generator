@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions coquille resume-generator",
+  "description": "Permissions app desktop resume-generator",
   "windows": ["main"],
   "permissions": [
     "core:default",

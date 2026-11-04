@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "resume-generator",
+  "productName": "Fil",
   "version": "2.5.0",
   "identifier": "com.jsperu.resume-generator",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "resume-generator",
+        "title": "Fil",
         "width": 1280,
         "height": 860,
         "minWidth": 960,

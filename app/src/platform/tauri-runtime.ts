@@ -11,7 +11,7 @@ function isTauriShell(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 }
 
-/** Commande Rust `runtime_info` — no-op hors coquille Tauri. */
+/** Commande Rust `runtime_info` — no-op hors app desktop Tauri. */
 export async function fetchRuntimeInfo(): Promise<RuntimeInfo | null> {
   if (!isTauriShell()) return null
   try {

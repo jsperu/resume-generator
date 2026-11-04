@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Point d’entrée du sidecar Node pour la coquille Tauri (release).
+ * Point d’entrée du sidecar Node pour l’app desktop Tauri (release).
  * Rust lance ce script avec cwd = racine embarquée (resources) et PORT.
  */
 const path = require('path');
