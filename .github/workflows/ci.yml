@@ -21,15 +21,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
 
-      - name: Installer WeasyPrint et pdftotext
+      - name: Installer pdftotext et Chromium
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pip python3-venv libpango-1.0-0 libpangoft2-1.0-0 poppler-utils fonts-liberation
-          sudo apt-get install -y libharfbuzz-subset0 || true
-          python3 -m venv /tmp/weasy
-          /tmp/weasy/bin/pip install -q weasyprint
-          echo "/tmp/weasy/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y poppler-utils fonts-liberation
+          npm ci
+          npx playwright install --with-deps chromium
 
       - name: Installer la CLI
         run: npm link
@@ -54,16 +55,18 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
 
-      - name: Installer WeasyPrint
+      - name: Installer pdftotext et Chromium
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pip python3-venv libpango-1.0-0 libpangoft2-1.0-0 poppler-utils fonts-liberation
-          sudo apt-get install -y libharfbuzz-subset0 || true
-          python3 -m venv /tmp/weasy
-          /tmp/weasy/bin/pip install -q weasyprint
-          echo "/tmp/weasy/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y poppler-utils fonts-liberation
+          npm ci
+          npx playwright install --with-deps chromium
 
       - name: Tests du serveur
         run: npm test

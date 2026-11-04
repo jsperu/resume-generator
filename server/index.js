@@ -224,7 +224,7 @@ async function handle(req, res) {
         sendFile(res, buildMarkdown(body.data, body.lang), 'text/markdown; charset=utf-8', 'cv.md');
         return;
       }
-      const pdf = buildPdf(body.data, body.lang, body.accent, body.theme);
+      const pdf = await buildPdf(body.data, body.lang, body.accent, body.theme);
       res.writeHead(200, {
         'Content-Type': 'application/pdf',
         'Content-Disposition': 'attachment; filename="cv.pdf"',

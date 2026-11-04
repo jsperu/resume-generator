@@ -1,10 +1,7 @@
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
 const { validate } = require('../src/validate');
 const { render } = require('../src/render');
 const { toMarkdown } = require('../src/markdown');
-const { runWeasyPrint } = require('../src/weasyprint');
+const { renderPdf } = require('../src/pdf');
 const { safeTheme } = require('../src/themes');
 
 function isObject(value) {
@@ -169,20 +166,14 @@ function buildMarkdown(data, lang) {
   return toMarkdown(data, safeLang(lang));
 }
 
-function buildPdf(data, lang, accent, theme) {
+async function buildPdf(data, lang, accent, theme) {
   requireValid(data);
-
-  const html = render(data, safeLang(lang), { accent: safeAccent(accent), theme: safeTheme(theme) });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rg-'));
-  const htmlPath = path.join(dir, 'cv.html');
-  const pdfPath = path.join(dir, 'cv.pdf');
-  fs.writeFileSync(htmlPath, html);
-  try {
-    runWeasyPrint(htmlPath, pdfPath);
-    return fs.readFileSync(pdfPath);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  const html = render(data, safeLang(lang), {
+    accent: safeAccent(accent),
+    theme: safeTheme(theme),
+    inlineCss: true,
+  });
+  return renderPdf(html, { inlineCss: true });
 }
 
 module.exports = {

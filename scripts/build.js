@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { validate } = require('../src/validate');
 const { normalizeResume, describeRepairs } = require('../src/normalize');
 const { render } = require('../src/render');
-const { runWeasyPrint } = require('../src/weasyprint');
+const { renderPdf } = require('../src/pdf');
 const { THEMES } = require('../src/themes');
 const { version } = require('../package.json');
 
@@ -43,7 +42,7 @@ Exemple :
   resume-generator --data examples/cv.example.json --lang fr --out output/cv-fr.pdf`);
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.version) {
     console.log(version);
@@ -86,23 +85,19 @@ function main() {
     throw new Error(`JSON invalide :\n- ${errors.join('\n- ')}`);
   }
 
-  const html = render(data, args.lang, { accent: args.accent || undefined, theme: args.theme || undefined });
-  const htmlPath = path.join(os.tmpdir(), `cv-${process.pid}-${Date.now()}.html`);
+  const html = render(data, args.lang, {
+    accent: args.accent || undefined,
+    theme: args.theme || undefined,
+    inlineCss: true,
+  });
   fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true });
-  fs.writeFileSync(htmlPath, html, 'utf8');
-
-  try {
-    runWeasyPrint(htmlPath, path.resolve(args.out));
-  } finally {
-    fs.rmSync(htmlPath, { force: true });
-  }
+  const pdf = await renderPdf(html, { inlineCss: true });
+  fs.writeFileSync(path.resolve(args.out), pdf);
 
   console.log(`PDF écrit : ${path.resolve(args.out)}`);
 }
 
-try {
-  main();
-} catch (error) {
+main().catch((error) => {
   console.error(error.message);
   process.exit(1);
-}
+});
