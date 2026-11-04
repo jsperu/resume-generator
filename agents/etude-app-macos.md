@@ -1,35 +1,58 @@
-# Étude — Faire évoluer resume-generator vers une application macOS native
+# Étude — Multi-surfaces : web, VPS, desktop macOS
 
-**Statut** : étude technique, à valider  
-**Date** : octobre 2026  
-**Périmètre** : application desktop macOS réutilisant l'éditeur Vue existant  
-**Recommandation principale** : **Tauri 2** avec export PDF natif via `WKWebView` / `NSPrintOperation`.  
-**Repli** : Electron si l'objectif est un POC très rapide avec le serveur Node actuel.  
-**SwiftUI/AppKit** uniquement si le 100 % natif et l'App Store deviennent stratégiques.
+**Statut** : décisions produit actées (nov. 2026) ; spike PDF Chromium exécuté  
+**Périmètre** : une base de code, plusieurs façons de l’utiliser  
+**Cible v1 desktop** : **Electron + TypeScript** (macOS, hors App Store)  
+**Plus tard** : Tauri 2 / Rust éventuel ; Windows / Linux  
+**SwiftUI/AppKit** : hors périmètre tant que le web reste une surface officielle
+
+Spike PDF : voir [`agents/spike-pdf-chromium.md`](./spike-pdf-chromium.md)  
+Script : `node scripts/spike-pdf-chromium.js`
+
+---
+
+## 0. Décisions (novembre 2026)
+
+| Question | Décision |
+|---|---|
+| PDF | Tester avant d’exiger le pixel-perfect WeasyPrint. Spike Chromium = **ATS OK** sur les 5 thèmes ; texte `pdftotext` identique sauf wrapping mineur (thème Fil). Verdict : `go-chromium-with-layout-diff`. |
+| VPS | Déployer l’app derrière un nom de domaine. **Pas de base de données** ; `localStorage` comme aujourd’hui (instance privée / navigateur). |
+| Desktop v1 | **macOS seulement** |
+| Distribution | **Hors Mac App Store** (DMG signé et notarié) |
+| Stack desktop | **Electron + TypeScript d’abord** ; Tauri / Rust éventuel plus tard (maintenu avec agents) |
+| Monorepo | Pas obligatoire en v1. Couche `app/src/platform/` puis, si besoin, workspaces `packages/*`. |
+
+### Surfaces
+
+1. **npm local** — déjà en place (`npm run app`).
+2. **VPS** — `npm run app:build` + `node server/index.js` derrière HTTPS / reverse proxy ; mêmes API, même `localStorage`.
+3. **Desktop macOS (Electron)** — coquille autour de `app/dist` + serveur Node embarqué ; PDF via Chromium `printToPDF` (WeasyPrint optionnel en repli).
+4. **Windows / Linux** — même coquille Electron, après macOS.
+5. **Tauri** — piste ultérieure si la taille / l’empreinte deviennent prioritaires.
 
 ---
 
 ## 1. Résumé exécutif
 
-L'application actuelle est une SPA Vue 3 servie par un petit serveur HTTP Node local. Elle peut donc être embarquée dans un WebView natif sans réécrire l'interface.
+L'application actuelle est une SPA Vue 3 servie par un petit serveur HTTP Node local. Elle peut donc être embarquée dans Electron sans réécrire l'interface.
 
 Le travail réel se concentre sur quatre points :
 
-1. **Découpler le front du transport HTTP** : `app/src/api/client.ts` centralise déjà les appels, ce qui facilite la création d'un adaptateur natif.
-2. **Sortir la logique métier du serveur** : validation, normalisation, import Markdown et rendu HTML sont majoritairement purs et peuvent tourner dans le WebView.
-3. **Remplacer ou empaqueter WeasyPrint** : c'est le principal risque technique et le principal facteur de taille de l'application.
-4. **Industrialiser la distribution macOS** : signature, notarisation, binaire universel, mises à jour, CI.
+1. **Découpler le front du transport HTTP** : `app/src/api/client.ts` centralise déjà les appels → adaptateur `platform/` (HTTP vs IPC).
+2. **Garder le serveur Node en v1** : validation, PDF, IA restent dans `server/` ; Electron le lance en local.
+3. **PDF Chromium** : le spike montre un ordre de lecture ATS équivalent à WeasyPrint ; on peut livrer sans Python embarqué. WeasyPrint reste pour la CLI et comme repli.
+4. **Industrialiser la distribution macOS** : signature, notarisation, DMG, mises à jour, CI.
 
 Estimation indicative pour une version 1 :
 
 | Cible | Charge | Taille approximative | Risque principal |
 |---|---:|---:|---|
-| Electron | 14–24 j | 120–200 Mo | PDF différent de WeasyPrint |
-| **Tauri 2** | **25–40 j** | **15–40 Mo** (sans Python) | Rendu PDF WebKit à valider |
-| Tauri 2 + sidecar WeasyPrint | 35–50 j | 100–180 Mo | Empaquetage et signature de Pango/Python |
-| SwiftUI/AppKit | 50–80 j | 20–40 Mo | Réécriture lourde, deux bases de code |
+| **Electron + TS** | **14–24 j** | **120–200 Mo** | Packaging / signature macOS |
+| Tauri 2 (plus tard) | 25–40 j | 15–40 Mo (sans Python) | Courbe Rust + PDF WebKit |
+| Tauri 2 + sidecar WeasyPrint | 35–50 j | 100–180 Mo | Empaquetage Python |
+| SwiftUI/AppKit | 50–80 j | 20–40 Mo | Deux bases de code |
 
-La recommandation est de valider les deux inconnues — **qualité du PDF natif** et **chaîne de signature/notarisation** — par un spike de 2 à 3 jours avant d'engager la migration complète.
+**Recommandation v1 : Electron + TypeScript.** Le spike PDF Chromium débloque l’absence de WeasyPrint dans le DMG. Tauri reste documenté, pas engagé.
 
 ---
 
@@ -244,29 +267,27 @@ Mac Catalyst exécute une app iPad sur macOS. Capacitor cible d'abord iOS/Androi
 
 ## 5. Recommandation
 
-### 5.1 Décision proposée
+### 5.1 Décision actée (nov. 2026)
 
-**Cible : Tauri 2 avec export PDF natif.**
+**Cible v1 : Electron + TypeScript**, distribution macOS hors App Store.
 
-**Scénario de repli : Electron** si le spike PDF natif échoue ou si la priorité est de livrer en moins d'un mois.
+**PDF v1 : Chromium `printToPDF`** (validé par le spike ATS). WeasyPrint reste pour la CLI et le VPS / npm si installé ; pas obligatoire dans le DMG.
 
-**Scénario premium : SwiftUI** uniquement si l'App Store et le 100 % natif deviennent des exigences produit.
+**Piste ultérieure : Tauri 2** si la taille et l’empreinte deviennent prioritaires, une fois Electron stabilisé. Pas de SwiftUI tant que le web reste une surface officielle.
 
-### 5.2 Pourquoi Tauri plutôt qu'Electron pour cette application
+### 5.2 Pourquoi Electron maintenant
 
-- Le cœur de l'application est déjà une SPA : le WebView suffit.
-- La logique métier est en JavaScript et peut rester en JavaScript.
-- Le backend actuel est petit ; le porter en commandes Rust ciblées est raisonnable.
-- L'application n'a pas besoin de l'écosystème Node complet à l'exécution.
-- La taille et la consommation mémoire sont des arguments visibles pour une app de bureau.
-- Les besoins natifs (fichiers, Keychain, menus, mise à jour) sont bien couverts par Tauri.
+- Une seule stack TypeScript / Node : toi + agents, sans Rust immédiat.
+- Réutilisation quasi totale de `server/index.js` et de l’éditeur Vue.
+- Le spike Chromium montre un texte ATS équivalent à WeasyPrint (identique sur 4 thèmes, wrapping LinkedIn seulement sur Fil).
+- Chemin naturel vers Windows / Linux plus tard.
+- Chaîne de packaging connue (`electron-builder`, notarisation).
 
-### 5.3 Quand choisir Electron
+### 5.3 Quand reconsidérer Tauri
 
-- Il faut livrer un POC en une à deux semaines.
-- La parité PDF avec WeasyPrint est non négociable à court terme.
-- L'équipe ne veut pas introduire Rust.
-- Windows/Linux sont prioritaires et l'équipe connaît déjà Electron.
+- Le DMG Electron est trop lourd pour le positionnement produit.
+- La couche `platform/` est stable et le port IPC est borné.
+- L’équipe (humain + agents) assume une petite surface Rust.
 
 ---
 
@@ -909,14 +930,16 @@ xcrun stapler staple "resume-generator.dmg"
 
 ---
 
-## 17. Décision à prendre
+## 17. Décisions et prochaines étapes
 
-La prochaine étape n'est pas de choisir définitivement Tauri, Electron ou SwiftUI. C'est de répondre à trois questions :
+Décisions actées : voir §0. Spike PDF : [`spike-pdf-chromium.md`](./spike-pdf-chromium.md).
 
-1. **Le PDF natif WKWebView est-il acceptable pour les ATS ?**
-2. **La distribution hors App Store suffit-elle pour la v1 ?**
-3. **L'équipe peut-elle maintenir une petite couche Rust ?**
+### Prochaines étapes proposées (dans l’ordre)
 
-Si les réponses sont oui, Tauri 2 est la cible.  
-Si la priorité est la vitesse, Electron.  
-Si la priorité est l'App Store et le 100 % natif, SwiftUI.
+1. **VPS** : documenter / automatiser `app:build` + `server/index.js` derrière un domaine (HTTPS), sans changer le stockage.
+2. **Couche `app/src/platform/`** : transport HTTP vs futur IPC Electron, sans casser le web.
+3. **Coquille Electron macOS** : fenêtre + serveur local + `printToPDF` + DMG non signé.
+4. **Signature / notarisation** + updater.
+5. **Optionnel** : piste Tauri une fois Electron en production.
+
+Ne pas démarrer 3–5 sans valider 1–2 et les attentes UX desktop (menus, fichiers, quitter le serveur proprement).
