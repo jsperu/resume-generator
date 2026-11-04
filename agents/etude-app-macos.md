@@ -15,7 +15,7 @@ Script : `node scripts/spike-pdf-chromium.js`
 
 | Question | Décision |
 |---|---|
-| PDF | Tester avant d’exiger le pixel-perfect WeasyPrint. Spike Chromium = **ATS OK** sur les 5 thèmes ; texte `pdftotext` identique sauf wrapping mineur (thème Fil). Verdict : `go-chromium-with-layout-diff`. |
+| PDF | **Validé (nov. 2026)** : Chromium `printToPDF` pour Electron v1. Spike 1 page + multipage (3 pages) = ATS OK, même pagination que WeasyPrint. Pixel-perfect non exigé ; WeasyPrint reste pour la CLI / repli. |
 | VPS | Déployer l’app derrière un nom de domaine. **Pas de base de données** ; `localStorage` comme aujourd’hui (instance privée / navigateur). |
 | Desktop v1 | **macOS seulement** |
 | Distribution | **Hors Mac App Store** (DMG signé et notarié) |

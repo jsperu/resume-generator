@@ -69,3 +69,7 @@ CV allongé (8 postes, résumé long) → **3 pages** WeasyPrint et Chromium, su
 
 **Verdict multipage :** OK pour valider Chromium. Pas de régression vs WeasyPrint. Les `page-break-inside: avoid` du CSS ne sont pas parfaits aujourd’hui, mais ce n’est pas spécifique à Electron.
 
+## Décision produit
+
+**Rendu Chromium validé** (4 nov. 2026) pour la v1 Electron / macOS. Prochaine étape produit : coquille desktop et distribution DMG — pas un nouveau spike PDF.
+
