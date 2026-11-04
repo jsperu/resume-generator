@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.5.0](https://github.com/jsperu/resume-generator/compare/v2.4.0...v2.5.0) (2026-11-04)
+
+### Features
+
+* générer les PDF avec Chromium à la place de WeasyPrint ([26aec15](https://github.com/jsperu/resume-generator/commit/26aec15fa1d066a0f6b7a31411220cfe6bd6f4d5))
+
 ## [2.4.0](https://github.com/jsperu/resume-generator/compare/v2.3.1...v2.4.0) (2026-10-26)
 
 ### Features
