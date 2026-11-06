@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.7.0](https://github.com/jsperu/resume-generator/compare/v2.6.0...v2.7.0) (2026-11-06)
+
+### Features
+
+* enregistrer les CV à la demande et brancher sa clé IA ([652e406](https://github.com/jsperu/resume-generator/commit/652e406d857fd603c6d233ec98d5e66a5e58369c))
+
 ## [2.6.0](https://github.com/jsperu/resume-generator/compare/v2.5.0...v2.6.0) (2026-11-04)
 
 ### Features
