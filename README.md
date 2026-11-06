@@ -108,16 +108,24 @@ Les thèmes ne changent que la typographie, les titres et la densité : la mise 
 
 Il n’y a pas de champ de consigne en v1. Le serveur accepte déjà un `instruction` optionnel sur `POST /api/improve`, ignoré par l’interface, pour pouvoir en ajouter un plus tard.
 
-Le client est compatible OpenAI. Copier `.env.example` vers `.env` (non versionné). Sans réglage, le serveur parle à Ollama sur `http://127.0.0.1:11434` avec le modèle `llama3.2` : aucun secret à fournir. Les autres presets demandent une clé gratuite, lue seulement par le serveur :
+Le client est compatible OpenAI. Le bouton étoile dans l’en-tête ouvre les réglages : on y colle une clé, on choisit le modèle, et « Tester la connexion » envoie la phrase fixe « Réponds uniquement par OK. » sans rien enregistrer. La clé est écrite dans `~/.resume-generator/ai.json` (mode `0600`). L’interface n’en reçoit que les quatre derniers caractères.
+
+OpenAI et Claude sont les clés les plus courantes. Une clé du tableau de bord Cursor ne peut pas servir : Cursor n’a pas d’API de chat. Groq, Gemini et OpenRouter ont un palier gratuit : la limite est celle du fournisseur, affichée quand il l’envoie. Mistral parle le même format, mais son API demande une facturation activée. OpenCode (Zen ou Go, `https://opencode.ai/zen/v1`) ne fonctionne que pour les modèles en chat completions. Un modèle OpenCode gratuit (`-free`, ou `big-pickle`) refuse les données personnelles : avant l’envoi, le nom, les contacts, les employeurs, les écoles et les liens sont remplacés par des jetons, puis rétablis dans la proposition. Le texte des puces part quand même. Ollama reste l’option locale, sans clé. Claude passe par la couche compatible OpenAI d’Anthropic : la requête n’envoie ni `response_format` ni `temperature`, que cette couche refuse.
+
+Le fichier `.env` reste un repli s’il n’y a pas de réglage enregistré. Il est lu au démarrage du serveur et ne remplace pas une variable déjà présente :
 
 | `AI_PROVIDER` | Clé | Où la créer |
 |---|---|---|
+| `openai` | `OPENAI_API_KEY` ou `AI_API_KEY` | https://platform.openai.com/api-keys |
+| `claude` | `ANTHROPIC_API_KEY` ou `AI_API_KEY` | https://platform.claude.com/settings/keys |
 | `groq` | `GROQ_API_KEY` ou `AI_API_KEY` | https://console.groq.com/keys |
 | `openrouter` | `OPENROUTER_API_KEY` ou `AI_API_KEY` | https://openrouter.ai/keys (modèle `:free` par défaut) |
 | `gemini` | `GEMINI_API_KEY` ou `AI_API_KEY` | https://aistudio.google.com/apikey |
+| `mistral` | `MISTRAL_API_KEY` ou `AI_API_KEY` | https://console.mistral.ai/api-keys |
+| `opencode` | `OPENCODE_API_KEY` ou `AI_API_KEY` | https://opencode.ai/zen |
 | `ollama` | aucune | https://ollama.com |
 
-`AI_MODEL` et `AI_BASE_URL` remplacent le modèle et l’URL du preset.
+`AI_MODEL` et `AI_BASE_URL` remplacent le modèle et l’URL du preset quand aucun réglage n’est enregistré.
 
 ## Données
 

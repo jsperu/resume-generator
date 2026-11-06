@@ -24,8 +24,10 @@ import {
 } from '@/components/ui/sidebar'
 import { useShell, type SectionId } from '@/composables/shell'
 import { useUi } from '@/composables/useUi'
+import { useResumeStore } from '@/stores/resume'
 
 const t = useUi()
+const store = useResumeStore()
 const { section, selectSection } = useShell()
 
 const icons: Record<SectionId, Component> = {
@@ -71,7 +73,8 @@ const items = computed(() => [
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter class="p-3">
-        <p class="empty">{{ t.saved }}</p>
+        <p v-if="store.dirty" class="empty">{{ t.unsavedCv }}</p>
+        <p v-else-if="store.savedVariants.some((variant) => variant.id === store.activeId)" class="empty">{{ t.saved }}</p>
         <p class="empty">{{ t.localOnly }}</p>
       </SidebarFooter>
     </Sidebar>

@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { Moon, Sun } from '@lucide/vue'
+import { Moon, Sun, Trash2 } from '@lucide/vue'
 import { ref } from 'vue'
 import BannerBar from '@/components/BannerBar.vue'
 import FilLockup from '@/components/FilLockup.vue'
 import HomeShowcase from '@/components/HomeShowcase.vue'
 import ImportDialog from '@/components/ImportDialog.vue'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { useBanner } from '@/composables/banner'
 import { useImportFlow } from '@/composables/importFlow'
 import { useScreen } from '@/composables/screen'
@@ -22,6 +30,7 @@ const { theme, toggleTheme } = useTheme()
 
 const root = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+const deleteId = ref('')
 
 function onHome() {
   showWelcome()
@@ -37,6 +46,7 @@ const { open: importOpen, repairs: importRepairs, start, confirm, cancel } = use
   apply: (data, issues, sourceName) => {
     const name = data.basics.name.trim() || sourceName || t.value.onboarding.importedName
     store.createVariant(name, data, cvLang())
+    store.saveActive()
     showEditor()
     show({
       tone: 'ok',
@@ -71,6 +81,12 @@ async function onExample() {
 function onResume(id: string) {
   store.setActive(id)
   showEditor()
+}
+
+function confirmDelete() {
+  if (!deleteId.value) return
+  store.removeVariant(deleteId.value)
+  deleteId.value = ''
 }
 
 function formatDate(iso: string) {
@@ -132,13 +148,16 @@ function formatDate(iso: string) {
       <HomeShowcase>
         <p class="text-sm text-muted-foreground">{{ t.onboarding.subtitle }}</p>
 
-        <div v-if="store.variants.length" class="space-y-2">
+        <div v-if="store.savedVariants.length" class="space-y-2">
           <p class="text-sm font-medium">{{ t.onboarding.resumeTitle }}</p>
           <ul class="space-y-2">
-            <li v-for="variant in store.variants" :key="variant.id">
-              <Button type="button" variant="outline" class="w-full justify-between bg-background" @click="onResume(variant.id)">
+            <li v-for="variant in store.savedVariants" :key="variant.id" class="flex gap-2">
+              <Button type="button" variant="outline" class="min-w-0 flex-1 justify-between bg-background" @click="onResume(variant.id)">
                 <span class="truncate">{{ variant.name }}</span>
                 <span class="font-mono text-xs tracking-wide text-muted-foreground">{{ formatDate(variant.updatedAt) }}</span>
+              </Button>
+              <Button type="button" variant="outline" size="icon" :aria-label="t.delete" @click="deleteId = variant.id">
+                <Trash2 />
               </Button>
             </li>
           </ul>
@@ -149,7 +168,7 @@ function formatDate(iso: string) {
             {{ t.onboarding.importCta }}
           </Button>
           <p class="text-xs text-muted-foreground">{{ t.onboarding.importHint }}</p>
-          <p v-if="!store.variants.length" class="text-sm text-muted-foreground">
+          <p v-if="!store.savedVariants.length" class="text-sm text-muted-foreground">
             <button type="button" class="underline underline-offset-2 hover:text-foreground" @click="onBlank">{{ t.onboarding.blankCta }}</button>
             <span aria-hidden="true"> · </span>
             <button type="button" class="underline underline-offset-2 hover:text-foreground" @click="onExample">{{ t.onboarding.exampleCta }}</button>
@@ -178,6 +197,19 @@ function formatDate(iso: string) {
         </div>
       </HomeShowcase>
     </main>
+
+    <Dialog :open="Boolean(deleteId)" @update:open="(value) => { if (!value) deleteId = '' }">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{{ t.deleteTitle }}</DialogTitle>
+          <DialogDescription>{{ t.deleteBody }}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" @click="deleteId = ''">{{ t.cancel }}</Button>
+          <Button type="button" variant="destructive" @click="confirmDelete">{{ t.confirmDelete }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <ImportDialog v-model:open="importOpen" :repairs="importRepairs" @confirm="confirm" @cancel="cancel" />
   </div>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Sparkles } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { ApiError, fetchAiStatus, improveSection } from '@/api/client'
+import AiSettings from '@/components/AiSettings.vue'
 import FilLoader from '@/components/FilLoader.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,6 +16,7 @@ import {
 import { useBanner } from '@/composables/banner'
 import { useUi } from '@/composables/useUi'
 import { applyTextDiff, diffText, type TextDiff } from '@/lib/diff'
+import { resumeIdentity } from '@/lib/identity'
 import type { Resume } from '@/lib/cv'
 import { useResumeStore } from '@/stores/resume'
 
@@ -27,13 +29,43 @@ const store = useResumeStore()
 const t = useUi()
 const { show } = useBanner()
 const open = ref(false)
-const phase = ref<'loading' | 'ready' | 'error' | 'nokey'>('loading')
+const phase = ref<'loading' | 'waiting' | 'ready' | 'error' | 'nokey'>('loading')
+const aiCode = ref<string | null>(null)
+const masked = ref(false)
 const errorText = ref('')
 const analysis = ref({ strengths: [] as string[], issues: [] as string[], atsGaps: [] as string[], missingMetrics: [] as string[] })
 const proposal = ref<unknown>(null)
 const source = ref<unknown>(null)
 const rows = ref<TextDiff[]>([])
 const selected = ref<string[]>([])
+
+let runId = 0
+let cancelWait: (() => void) | null = null
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => {
+    const timer = window.setTimeout(() => {
+      cancelWait = null
+      resolve()
+    }, ms)
+    cancelWait = () => {
+      window.clearTimeout(timer)
+      cancelWait = null
+      resolve()
+    }
+  })
+}
+
+function stopRun() {
+  runId += 1
+  cancelWait?.()
+}
+
+watch(open, (value) => {
+  if (!value) stopRun()
+})
+
+onUnmounted(stopRun)
 
 const groups = computed(() => [
   { key: 'strengths', title: t.value.strengths, items: analysis.value.strengths },
@@ -83,34 +115,83 @@ function writePayload(next: unknown) {
 async function run() {
   const current = store.active
   if (!current) return
+  const token = ++runId
   open.value = true
   phase.value = 'loading'
   errorText.value = ''
+  aiCode.value = null
+  masked.value = false
   rows.value = []
   proposal.value = null
   try {
     const status = await fetchAiStatus()
+    if (token !== runId) return
     if (!status.ready) {
+      aiCode.value = status.code
       phase.value = 'nokey'
       return
     }
     const payload = readPayload(current.data)
     source.value = payload
-    // v1 sends no instruction. The client still accepts one for a later field.
-    const result = await improveSection({
-      section: props.section,
-      data: payload,
-      lang: current.lang,
-    })
-    analysis.value = result.analysis
-    proposal.value = result.proposal
-    rows.value = diffText(payload, result.proposal)
-    selected.value = rows.value.map((row) => row.path)
-    phase.value = 'ready'
+    let waited = false
+    while (token === runId && open.value) {
+      try {
+        // v1 sends no instruction. The client still accepts one for a later field.
+        const result = await improveSection({
+          section: props.section,
+          data: payload,
+          lang: current.lang,
+          identity: resumeIdentity(current.data),
+        })
+        if (token !== runId) return
+        analysis.value = result.analysis
+        proposal.value = result.proposal
+        masked.value = result.redacted
+        rows.value = diffText(payload, result.proposal)
+        selected.value = rows.value.map((row) => row.path)
+        phase.value = 'ready'
+        return
+      } catch (error) {
+        if (token !== runId || !open.value) return
+        if (!waited && error instanceof ApiError && error.code === 'rate-minute') {
+          waited = true
+          phase.value = 'waiting'
+          await sleep(error.retryAfter ?? 60_000)
+          if (token !== runId || !open.value) return
+          phase.value = 'loading'
+          continue
+        }
+        phase.value = 'error'
+        if (error instanceof ApiError) {
+          aiCode.value = error.code || null
+          errorText.value = explain(error.code, error.message)
+        } else {
+          errorText.value = ''
+        }
+        return
+      }
+    }
   } catch (error) {
+    if (token !== runId) return
     phase.value = 'error'
-    errorText.value = error instanceof ApiError ? error.message : ''
+    if (error instanceof ApiError) {
+      aiCode.value = error.code || null
+      errorText.value = explain(error.code, error.message)
+    } else {
+      errorText.value = ''
+    }
   }
+}
+
+function explain(code: string | null | undefined, fallback: string) {
+  if (code === 'quota') return fallback || t.value.aiQuota
+  if (code === 'funds') return t.value.aiFunds
+  if (code === 'rejected-key') return t.value.aiRejectedKey
+  if (code === 'bad-model') return t.value.aiBadModel
+  if (code === 'timeout') return t.value.aiTimeout
+  if (code === 'unreachable') return fallback || t.value.aiUnreachable
+  if (code === 'ollama-offline') return t.value.aiOllamaOffline
+  return fallback
 }
 
 function toggle(path: string, event: Event) {
@@ -124,11 +205,9 @@ function accept() {
   if (!proposal.value || !source.value) return
   const chosen = new Set(selected.value)
   const all = rows.value.length > 0 && rows.value.every((row) => chosen.has(row.path))
-  const next = rows.value.length === 0
+  const next = all
     ? proposal.value
-    : all
-      ? proposal.value
-      : applyTextDiff(source.value, proposal.value, chosen)
+    : applyTextDiff(source.value, proposal.value, chosen)
   if (rows.value.length === 0) {
     open.value = false
     return
@@ -157,14 +236,14 @@ function decline() {
         <DialogDescription>{{ t.aiScope }}</DialogDescription>
       </DialogHeader>
 
-      <p v-if="phase === 'loading'" class="flex items-center gap-3" role="status">
+      <p v-if="phase === 'loading' || phase === 'waiting'" class="flex items-center gap-3" role="status">
         <FilLoader :size="28" />
-        {{ t.aiLoading }}
+        {{ phase === 'waiting' ? t.aiWaiting : t.aiLoading }}
       </p>
 
-      <div v-else-if="phase === 'nokey'" role="alert" class="stack">
-        <p>{{ t.aiMissingKey }}</p>
-        <p class="empty">{{ t.aiMissingKeyHelp }}</p>
+      <div v-else-if="phase === 'nokey'" class="stack">
+        <p>{{ aiCode === 'ollama-offline' ? t.aiOllamaOffline : t.aiMissingKey }}</p>
+        <AiSettings @saved="run" />
       </div>
 
       <div v-else-if="phase === 'error'" role="alert" class="stack">
@@ -174,6 +253,7 @@ function decline() {
       </div>
 
       <div v-else class="stack">
+        <p v-if="masked" class="hint">{{ t.aiRedactNote }}</p>
         <section :aria-label="t.analysis" class="stack">
           <h3>{{ t.analysis }}</h3>
           <div v-for="group in groups" :key="group.key">
@@ -203,9 +283,12 @@ function decline() {
         </section>
       </div>
 
-      <DialogFooter v-if="phase === 'ready'">
+      <DialogFooter v-if="phase === 'ready' && rows.length === 0">
+        <Button type="button" @click="decline">{{ t.close }}</Button>
+      </DialogFooter>
+      <DialogFooter v-else-if="phase === 'ready'">
         <Button type="button" variant="outline" @click="decline">{{ t.decline }}</Button>
-        <Button type="button" :disabled="rows.length > 0 && selected.length === 0" @click="accept">{{ t.accept }}</Button>
+        <Button type="button" :disabled="selected.length === 0" @click="accept">{{ t.accept }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

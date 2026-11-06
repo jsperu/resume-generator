@@ -76,23 +76,49 @@ export const useResumeStore = defineStore('resume', () => {
   const history = ref<{ id: string, data: Resume }[]>([])
 
   const active = computed(() => variants.value.find((variant) => variant.id === activeId.value) ?? null)
+  const savedIds = ref<string[]>([])
+  const cleanTick = ref(0)
+  const baselines = new Map<string, string>()
+  const savedSnapshots = new Map<string, Variant>()
+
+  const savedVariants = computed(() => variants.value.filter((variant) => savedIds.value.includes(variant.id)))
+  const dirty = computed(() => {
+    cleanTick.value
+    const current = active.value
+    if (!current) return false
+    return baselines.get(current.id) !== signature(current)
+  })
+
+  function signature(variant: Variant) {
+    return JSON.stringify({
+      name: variant.name,
+      lang: variant.lang,
+      accent: variant.accent,
+      theme: variant.theme,
+      data: variant.data,
+    })
+  }
 
   function persist() {
+    const list = [...savedSnapshots.values()]
+    if (!list.length) {
+      localStorage.removeItem(STORAGE_KEY)
+      return
+    }
+    const activeSaved = list.some((variant) => variant.id === activeId.value) ? activeId.value : list[0].id
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      variants: variants.value,
-      activeId: activeId.value,
+      variants: list,
+      activeId: activeSaved,
     }))
   }
 
-  watch(variants, () => {
-    if (hydrating.value) return
-    persist()
-  }, { deep: true, flush: 'sync' })
-
-  watch(activeId, () => {
-    if (hydrating.value) return
-    persist()
-  }, { flush: 'sync' })
+  function rememberSaved(variant: Variant) {
+    const copy = sanitizeVariant(JSON.parse(JSON.stringify(variant)) as Variant)
+    savedSnapshots.set(copy.id, copy)
+    baselines.set(variant.id, signature(variant))
+    if (!savedIds.value.includes(copy.id)) savedIds.value = [...savedIds.value, copy.id]
+    cleanTick.value += 1
+  }
 
   watch(uiLang, (lang) => {
     if (hydrating.value) return
@@ -118,7 +144,7 @@ export const useResumeStore = defineStore('resume', () => {
     }
     hydrating.value = false
     loaded.value = true
-    if (variants.value.length) persist()
+    for (const variant of variants.value) rememberSaved(variant)
   }
 
   function uniqueName(base: string, excludeId = '') {
@@ -128,7 +154,7 @@ export const useResumeStore = defineStore('resume', () => {
     )
   }
 
-  function createVariant(name: string, data: Resume, lang: CvLang = 'fr', accent = DEFAULT_ACCENT, theme: CvTheme = DEFAULT_THEME) {
+  function createVariant(name: string, data: Resume, lang: CvLang = 'fr', accent = DEFAULT_ACCENT, theme: CvTheme = DEFAULT_THEME, mode: 'clean' | 'draft' = 'draft') {
     const variant: Variant = {
       id: newId(),
       name: uniqueName(name),
@@ -140,13 +166,24 @@ export const useResumeStore = defineStore('resume', () => {
     }
     variants.value = [...variants.value, variant]
     activeId.value = variant.id
+    baselines.set(variant.id, mode === 'clean' ? signature(variant) : '')
+    cleanTick.value += 1
     return variant.id
+  }
+
+  function saveActive() {
+    const current = active.value
+    if (!current) return false
+    current.updatedAt = new Date().toISOString()
+    rememberSaved(current)
+    persist()
+    return true
   }
 
   async function seedExample(fallbackName: string) {
     const data = await fetchExample()
     const fromResume = data.basics.name.trim()
-    return createVariant(fromResume || fallbackName, data, 'fr', DEFAULT_ACCENT)
+    return createVariant(fromResume || fallbackName, data, 'fr', DEFAULT_ACCENT, DEFAULT_THEME, 'clean')
   }
 
   function setActive(id: string) {
@@ -166,15 +203,26 @@ export const useResumeStore = defineStore('resume', () => {
     createVariant(name, current.data, current.lang, current.accent, current.theme)
   }
 
-  function removeActive(fallbackName: string) {
-    const remaining = variants.value.filter((variant) => variant.id !== activeId.value)
-    if (!remaining.length) {
+  function removeVariant(id: string, fallbackName = '') {
+    savedSnapshots.delete(id)
+    baselines.delete(id)
+    savedIds.value = savedIds.value.filter((savedId) => savedId !== id)
+    const remaining = variants.value.filter((variant) => variant.id !== id)
+    if (!remaining.length && fallbackName) {
       variants.value = []
-      createVariant(fallbackName, blankResume())
-      return
+      activeId.value = ''
+      createVariant(fallbackName, blankResume(), 'fr', DEFAULT_ACCENT, DEFAULT_THEME, 'clean')
+    } else {
+      if (activeId.value === id) activeId.value = remaining[0]?.id ?? ''
+      variants.value = remaining
     }
-    activeId.value = remaining[0].id
-    variants.value = remaining
+    persist()
+    cleanTick.value += 1
+  }
+
+  function removeActive(fallbackName: string) {
+    if (!activeId.value) return
+    removeVariant(activeId.value, fallbackName)
   }
 
   function setUiLang(lang: UiLang) {
@@ -232,6 +280,8 @@ export const useResumeStore = defineStore('resume', () => {
     if (!current) return
     current.data = cloneResume(data)
     current.updatedAt = new Date().toISOString()
+    rememberSaved(current)
+    persist()
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -274,8 +324,10 @@ export const useResumeStore = defineStore('resume', () => {
 
   return {
     variants,
+    savedVariants,
     activeId,
     active,
+    dirty,
     uiLang,
     loaded,
     previewHtml,
@@ -292,6 +344,8 @@ export const useResumeStore = defineStore('resume', () => {
     renameActive,
     duplicateActive,
     removeActive,
+    removeVariant,
+    saveActive,
     setUiLang,
     setCvLang,
     setAccent,

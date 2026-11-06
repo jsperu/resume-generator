@@ -17,7 +17,9 @@ Interdit :
 - ajouter ou retirer une entrée, une puce ou une compétence ;
 - déplacer un contenu d'un poste, d'un diplôme ou d'une rubrique vers un autre.
 
-Si un chiffre renforcerait une puce, signale-le uniquement dans analysis.missingMetrics. N'écris aucun chiffre nouveau dans proposal.
+Si un chiffre renforcerait une puce déjà écrite, signale-le uniquement dans analysis.missingMetrics, en une phrase sur cette puce. N'écris aucun chiffre nouveau dans proposal.
+
+Chaque remarque d'analysis s'adresse à la personne, en une phrase, et parle de son texte. Interdit dans analysis : la première personne, le récit de ta méthode, les consignes, et les mots-clés ou outils absents du texte. N'écris pas « je vais », « je ne peux pas », « sans inventer », ni « ils ne sont pas dans les données ». Si un élément n'est pas dans le CV, n'en parle pas.
 
 Réponds par un seul objet JSON de la forme :
 {"analysis":{"strengths":[],"issues":[],"atsGaps":[],"missingMetrics":[]},"proposal":<même forme que data>}
@@ -33,17 +35,25 @@ Forbidden:
 - adding or removing an entry, bullet or skill;
 - moving content from one role, degree or section to another.
 
-If a number would strengthen a bullet, mention it only in analysis.missingMetrics. Do not write any new number into proposal.
+If a number would strengthen a bullet that is already written, mention it only in analysis.missingMetrics, in one sentence about that bullet. Do not write any new number into proposal.
+
+Each analysis remark speaks to the person, in one sentence, about their text. Forbidden in analysis: first person, narrating your method, the instructions, and keywords or tools that are not in the text. Do not write "I will", "I can't", "without inventing", or "they are not in the data". If something is not in the CV, do not mention it.
 
 Reply with one JSON object:
 {"analysis":{"strengths":[],"issues":[],"atsGaps":[],"missingMetrics":[]},"proposal":<the same shape as data>}
 Write the analysis and the corrected text in English.`,
 };
 
-function buildMessages({ lang, section, data, instruction }) {
+const REDACTED = {
+  fr: 'Des jetons comme ⟦NOM_A⟧ ou ⟦EMPLOYER_A⟧ masquent des données personnelles. Recopie-les exactement, sans les deviner ni les traduire.',
+  en: 'Tokens such as ⟦NOM_A⟧ or ⟦EMPLOYER_A⟧ stand in for personal data. Copy them exactly. Do not guess or translate them.',
+};
+
+function buildMessages({ lang, section, data, instruction, redacted = false }) {
   const language = lang === 'en' ? 'en' : 'fr';
+  const rules = redacted ? `${RULES[language]}\n\n${REDACTED[language]}` : RULES[language];
   const messages = [
-    { role: 'system', content: RULES[language] },
+    { role: 'system', content: rules },
     {
       role: 'user',
       content: JSON.stringify({ section, data }),
@@ -61,4 +71,4 @@ function buildMessages({ lang, section, data, instruction }) {
   return messages;
 }
 
-module.exports = { buildMessages, RULES };
+module.exports = { buildMessages, RULES, REDACTED };

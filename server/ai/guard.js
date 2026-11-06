@@ -4,10 +4,12 @@
  * back from the source. A different order, a new entry, or a new number is rejected.
  */
 
+const ASIDE = /je vais|je ne peux pas|sans inventer|données fournies|l'instruction|i will|i can't|i cannot|without inventing|provided data|the instruction/i;
+
 function asList(value) {
   if (!Array.isArray(value)) return [];
   return value
-    .filter((item) => typeof item === 'string' && item.trim())
+    .filter((item) => typeof item === 'string' && item.trim() && !ASIDE.test(item))
     .map((item) => item.trim())
     .slice(0, 8);
 }
@@ -134,10 +136,9 @@ function alignEducation(source, proposal) {
 }
 
 function alignProfile(source, proposal) {
-  if (!proposal || typeof proposal !== 'object') return { error: 'Profil invalide.' };
+  if (!proposal || typeof proposal !== 'object' || Array.isArray(proposal)) return { error: 'Profil invalide.' };
   const profiles = Array.isArray(source.profiles) ? source.profiles : [];
-  const error = sameLength(profiles, proposal.profiles, 'Profils');
-  if (error) return { error };
+  const echoed = Array.isArray(proposal.profiles) && proposal.profiles.length === profiles.length;
   return {
     value: {
       name: text(proposal.name, source.name),
@@ -153,8 +154,8 @@ function alignProfile(source, proposal) {
         countryCode: source.location?.countryCode || '',
       },
       profiles: profiles.map((item, index) => ({
-        network: text(proposal.profiles[index]?.network, item.network),
-        url: item.url,
+        network: echoed ? text(proposal.profiles[index]?.network, item.network) : (item.network || ''),
+        url: item.url || '',
         ...(item.username !== undefined ? { username: item.username } : {}),
       })),
     },

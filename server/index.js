@@ -142,12 +142,36 @@ async function handle(req, res) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/ai') {
-    const { resolveConfig } = require('./ai/config');
-    const config = resolveConfig();
+    const { describeAi } = require('./ai/status');
+    sendJson(res, 200, await describeAi());
+    return;
+  }
+
+  if (req.method === 'PUT' && url.pathname === '/api/ai') {
+    const body = await readBody(req);
+    const { saveUserSettings } = require('./ai/settings');
+    const saved = saveUserSettings(body);
+    if (!saved.ok) {
+      sendJson(res, 400, { error: saved.error, code: saved.code });
+      return;
+    }
+    const { describeAi } = require('./ai/status');
+    sendJson(res, 200, await describeAi());
+    return;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/ai/test') {
+    const body = await readBody(req);
+    const { testConnection } = require('./ai/probe');
+    const result = await testConnection({
+      provider: body.provider,
+      apiKey: body.apiKey,
+      model: body.model,
+    });
     sendJson(res, 200, {
-      ready: Boolean(config.ok),
-      provider: config.provider,
-      code: config.ok ? null : config.code,
+      ok: Boolean(result.ok),
+      code: result.ok ? null : (result.code || 'upstream'),
+      message: result.ok ? (result.message || 'OK') : (result.error || ''),
     });
     return;
   }
@@ -160,19 +184,30 @@ async function handle(req, res) {
       data: body.data,
       lang: body.lang === 'en' ? 'en' : 'fr',
       instruction: typeof body.instruction === 'string' ? body.instruction : undefined,
+      identity: body.identity && typeof body.identity === 'object' ? body.identity : undefined,
     });
     if (!result.ok) {
-      const status = result.code === 'missing-key' || result.code === 'unknown-provider'
+      const status = result.code === 'missing-key' || result.code === 'unknown-provider' || result.code === 'ollama-offline'
         ? 503
         : result.code === 'bad-request'
           ? 400
           : result.code === 'invalid-output'
             ? 422
-            : 502;
-      sendJson(res, status, { error: result.error, code: result.code });
+            : result.code === 'quota' || result.code === 'rate-minute'
+              ? 429
+              : result.code === 'funds'
+                ? 402
+              : result.code === 'rejected-key'
+                ? 401
+                : 502;
+      sendJson(res, status, {
+        error: result.error,
+        code: result.code,
+        ...(Number.isFinite(result.retryAfter) ? { retryAfter: result.retryAfter } : {}),
+      });
       return;
     }
-    sendJson(res, 200, { analysis: result.analysis, proposal: result.proposal });
+    sendJson(res, 200, { analysis: result.analysis, proposal: result.proposal, redacted: result.redacted === true });
     return;
   }
 
@@ -256,7 +291,25 @@ function createServer() {
   });
 }
 
+function loadEnvFile() {
+  const file = path.join(root, '.env');
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let value = trimmed.slice(eq + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    if (key && process.env[key] === undefined) process.env[key] = value;
+  }
+}
+
 if (require.main === module) {
+  loadEnvFile();
   const port = Number(process.env.PORT || 8787);
   createServer().listen(port, '127.0.0.1', () => {
     console.log(`resume-generator  http://127.0.0.1:${port}`);

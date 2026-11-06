@@ -49,7 +49,7 @@ describe('resume store', () => {
     expect(store.active?.data.basics.name).toBe('')
   })
 
-  it('reorders work and autosaves', () => {
+  it('n’écrit le CV qu’au clic sur Enregistrer', () => {
     const store = useResumeStore()
     store.ensureLoaded()
     store.createVariant('A', blankResume(), 'en', '#112233')
@@ -62,8 +62,11 @@ describe('resume store', () => {
     store.update((data) => {
       data.work = [data.work[1], data.work[0]]
     })
-    expect(store.active?.data.work.map((job) => job.position)).toEqual(['Two', 'One'])
+    expect(store.dirty).toBe(true)
+    expect(localStorage.getItem('resume-generator.variants')).toBeNull()
 
+    expect(store.saveActive()).toBe(true)
+    expect(store.dirty).toBe(false)
     const saved = JSON.parse(localStorage.getItem('resume-generator.variants') || '{}') as {
       variants: { data: { work: { position: string }[] }, lang: string, accent: string }[]
     }
@@ -80,6 +83,7 @@ describe('resume store', () => {
     initial.update((data) => {
       data.basics.name = 'Gardé'
     })
+    initial.saveActive()
     initial.$dispose()
 
     setActivePinia(createPinia())
@@ -97,6 +101,8 @@ describe('resume store', () => {
     expect(store.active?.theme).toBe('classique')
     store.setTheme('serif')
     expect(store.active?.theme).toBe('serif')
+    expect(localStorage.getItem('resume-generator.variants')).toBeNull()
+    store.saveActive()
     const saved = JSON.parse(localStorage.getItem('resume-generator.variants') || '{}') as {
       variants: { theme: string }[]
     }
@@ -147,5 +153,35 @@ describe('resume store', () => {
     expect(restored.variants.map((variant) => variant.name)).toEqual(['Exemple', 'Exemple 2', 'Exemple 3'])
     expect(restored.activeId).toBe('b')
     expect(restored.active?.name).toBe('Exemple 2')
+  })
+
+  it('enregistre tout de suite un CV importé', () => {
+    const store = useResumeStore()
+    store.ensureLoaded()
+    store.createVariant('Import', blankResume())
+    expect(localStorage.getItem('resume-generator.variants')).toBeNull()
+    const data = blankResume()
+    data.basics.name = 'Importé'
+    store.importResume(data)
+    const saved = JSON.parse(localStorage.getItem('resume-generator.variants') || '{}') as {
+      variants: { data: { basics: { name: string } } }[]
+    }
+    expect(saved.variants[0].data.basics.name).toBe('Importé')
+    expect(store.dirty).toBe(false)
+  })
+
+  it('retire un CV enregistré sans le recréer dans le stockage', () => {
+    const store = useResumeStore()
+    store.ensureLoaded()
+    store.createVariant('Gardé', blankResume())
+    store.saveActive()
+    store.createVariant('Autre', blankResume())
+    store.saveActive()
+    store.removeVariant(store.activeId)
+    const saved = JSON.parse(localStorage.getItem('resume-generator.variants') || '{}') as {
+      variants: { name: string }[]
+    }
+    expect(saved.variants.map((variant) => variant.name)).toEqual(['Gardé'])
+    expect(store.savedVariants.map((variant) => variant.name)).toEqual(['Gardé'])
   })
 })

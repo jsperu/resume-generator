@@ -4,11 +4,15 @@ import type { AdaptedResume, ImportIssue, Repair } from '@/lib/import'
 export class ApiError extends Error {
   status: number
   errors?: string[]
+  code?: string
+  retryAfter?: number
 
-  constructor(message: string, status: number, errors?: string[]) {
+  constructor(message: string, status: number, errors?: string[], code?: string, retryAfter?: number) {
     super(message)
     this.status = status
     this.errors = errors
+    this.code = code
+    this.retryAfter = retryAfter
   }
 }
 
@@ -108,24 +112,157 @@ export interface AiAnalysis {
   missingMetrics: string[]
 }
 
+export interface AiPreset {
+  id: string
+  needsKey: boolean
+  model: string
+  keyUrl: string
+}
+
+export interface AiQuota {
+  remaining: number | null
+  limit: number | null
+}
+
+export interface AiSavedKey {
+  model: string
+  keyConfigured: boolean
+  keyHint: string
+}
+
 export interface AiStatus {
   ready: boolean
   provider: string
+  model: string
   code: string | null
+  keyConfigured: boolean
+  keyHint: string
+  usageToday: number
+  quota: AiQuota | null
+  redactsPersonalData: boolean
+  source: string
+  presets: AiPreset[]
+  saved: Record<string, AiSavedKey>
+}
+
+export interface AiIdentity {
+  name: string
+  email: string
+  phone: string
+  url: string
+  city: string
+  region: string
+  postalCode: string
+  urls: string[]
+  usernames: string[]
+  employers: string[]
+  locations: string[]
+  schools: string[]
+  issuers: string[]
 }
 
 function asStrings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
-export async function fetchAiStatus(): Promise<AiStatus> {
-  const response = await fetch('/api/ai')
-  const payload = await readJson(response)
-  if (!response.ok) throw new ApiError(String(payload.error || 'ai'), response.status)
+function asPresets(value: unknown): AiPreset[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const record = item as Record<string, unknown>
+    if (typeof record.id !== 'string') return []
+    return [{
+      id: record.id,
+      needsKey: record.needsKey === true,
+      model: typeof record.model === 'string' ? record.model : '',
+      keyUrl: typeof record.keyUrl === 'string' ? record.keyUrl : '',
+    }]
+  })
+}
+
+function asQuota(value: unknown): AiQuota | null {
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  const remaining = typeof record.remaining === 'number' ? record.remaining : null
+  const limit = typeof record.limit === 'number' ? record.limit : null
+  if (remaining == null && limit == null) return null
+  return { remaining, limit }
+}
+
+function asSaved(value: unknown): Record<string, AiSavedKey> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).flatMap(([id, entry]) => {
+    if (!entry || typeof entry !== 'object') return []
+    const record = entry as Record<string, unknown>
+    return [[id, {
+      model: typeof record.model === 'string' ? record.model : '',
+      keyConfigured: record.keyConfigured === true,
+      keyHint: typeof record.keyHint === 'string' ? record.keyHint : '',
+    }]]
+  }))
+}
+
+function asStatus(payload: Record<string, unknown>): AiStatus {
   return {
     ready: payload.ready === true,
     provider: typeof payload.provider === 'string' ? payload.provider : '',
+    model: typeof payload.model === 'string' ? payload.model : '',
     code: typeof payload.code === 'string' ? payload.code : null,
+    keyConfigured: payload.keyConfigured === true,
+    keyHint: typeof payload.keyHint === 'string' ? payload.keyHint : '',
+    usageToday: typeof payload.usageToday === 'number' ? payload.usageToday : 0,
+    quota: asQuota(payload.quota),
+    redactsPersonalData: payload.redactsPersonalData === true,
+    source: typeof payload.source === 'string' ? payload.source : 'default',
+    presets: asPresets(payload.presets),
+    saved: asSaved(payload.saved),
+  }
+}
+
+export async function fetchAiStatus(): Promise<AiStatus> {
+  const response = await fetch('/api/ai')
+  const payload = await readJson(response)
+  if (!response.ok) throw new ApiError(String(payload.error || 'ai'), response.status, undefined, typeof payload.code === 'string' ? payload.code : undefined)
+  return asStatus(payload)
+}
+
+export async function saveAiSettings(body: {
+  provider: string
+  apiKey?: string
+  model?: string
+  forget?: boolean
+  clearKey?: boolean
+}): Promise<AiStatus> {
+  const response = await fetch('/api/ai', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const payload = await readJson(response)
+  if (!response.ok) {
+    throw new ApiError(String(payload.error || 'ai'), response.status, undefined, typeof payload.code === 'string' ? payload.code : undefined)
+  }
+  return asStatus(payload)
+}
+
+export async function testAiConnection(body: {
+  provider: string
+  apiKey?: string
+  model?: string
+}): Promise<{ ok: boolean, code: string | null, message: string }> {
+  const response = await fetch('/api/ai/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const payload = await readJson(response)
+  if (!response.ok) {
+    throw new ApiError(String(payload.error || 'ai'), response.status, undefined, typeof payload.code === 'string' ? payload.code : undefined)
+  }
+  return {
+    ok: payload.ok === true,
+    code: typeof payload.code === 'string' ? payload.code : null,
+    message: typeof payload.message === 'string' ? payload.message : '',
   }
 }
 
@@ -137,7 +274,8 @@ export async function improveSection(body: {
   data: unknown
   lang: CvLang
   instruction?: string
-}): Promise<{ analysis: AiAnalysis, proposal: unknown }> {
+  identity?: AiIdentity
+}): Promise<{ analysis: AiAnalysis, proposal: unknown, redacted: boolean }> {
   const response = await fetch('/api/improve', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -145,7 +283,13 @@ export async function improveSection(body: {
   })
   const payload = await readJson(response)
   if (!response.ok) {
-    throw new ApiError(String(payload.error || 'improve'), response.status)
+    throw new ApiError(
+      String(payload.error || 'improve'),
+      response.status,
+      undefined,
+      typeof payload.code === 'string' ? payload.code : undefined,
+      typeof payload.retryAfter === 'number' ? payload.retryAfter : undefined,
+    )
   }
   const analysis = payload.analysis as Partial<AiAnalysis> | undefined
   return {
@@ -156,6 +300,7 @@ export async function improveSection(body: {
       missingMetrics: asStrings(analysis?.missingMetrics),
     },
     proposal: payload.proposal,
+    redacted: payload.redacted === true,
   }
 }
 

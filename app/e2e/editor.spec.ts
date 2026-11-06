@@ -11,6 +11,11 @@ async function openMoreSub(page: Page, item: string, label = 'Plus d’actions')
   await page.getByRole('menuitem', { name: item }).hover()
 }
 
+async function openFileSub(page: Page, item: string, fileLabel = 'Fichier') {
+  await page.getByRole('button', { name: fileLabel, exact: true }).click()
+  await page.getByRole('menuitem', { name: item, exact: true }).hover()
+}
+
 test('édite l’exemple, refuse un JSON invalide et relit une section', async ({ page }) => {
   await page.route('**/api/ai', async (route) => {
     await route.fulfill({
@@ -38,9 +43,6 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
 
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-
-  await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, crée le CV parfait' })).toBeVisible()
-  await page.getByRole('button', { name: 'Voir un exemple' }).first().click()
 
   const frame = page.frameLocator('iframe[title="Aperçu du CV"]')
   await expect(frame.getByRole('heading', { level: 1, name: 'Alex Fictive' })).toBeVisible()
@@ -106,15 +108,25 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await page.getByRole('button', { name: 'File', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: 'New', exact: true })).toBeVisible()
-  await expect(page.getByText('Recent', { exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Save', exact: true })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Duplicate', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Rename', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Recent', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Import', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Export', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await openMoreSub(page, 'Interface language', 'More actions')
   await page.getByRole('menuitemradio', { name: 'Français' }).click()
   await page.getByRole('button', { name: 'Fichier', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: 'Nouveau', exact: true })).toBeVisible()
-  await expect(page.getByText('Récents', { exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Enregistrer', exact: true })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Dupliquer', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Renommer', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Supprimer', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Récents', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Importer', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Exporter', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: 'Expériences', exact: true }).click()
@@ -172,23 +184,23 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
       ;(window as Window & { __printed?: boolean }).__printed = true
     }
   })
-  await page.getByRole('button', { name: 'Exporter' }).click()
+  await openFileSub(page, 'Exporter')
   await page.getByRole('menuitem', { name: 'Imprimer' }).click()
   await expect.poll(() => page.evaluate(() => (window as Window & { __printed?: boolean }).__printed)).toBe(true)
 
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Exporter' }).click()
+  await openFileSub(page, 'Exporter')
   await page.getByRole('menuitem', { name: 'Exporter en PDF' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('cv.pdf')
 
   const htmlDownloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Exporter' }).click()
+  await openFileSub(page, 'Exporter')
   await page.getByRole('menuitem', { name: 'Exporter HTML' }).click()
   expect((await htmlDownloadPromise).suggestedFilename()).toBe('cv.html')
 
   const markdownDownloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Exporter' }).click()
+  await openFileSub(page, 'Exporter')
   await page.getByRole('menuitem', { name: 'Exporter en Markdown' }).click()
   expect((await markdownDownloadPromise).suggestedFilename()).toBe('cv.md')
 

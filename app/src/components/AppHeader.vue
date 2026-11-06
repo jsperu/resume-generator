@@ -1,8 +1,33 @@
 <script setup lang="ts">
-import { ChevronDown, Download, Ellipsis, Moon, PanelLeft, Plus, Sun, Undo2, Upload } from '@lucide/vue'
+import {
+  Braces,
+  ChevronDown,
+  Clock,
+  Copy,
+  Download,
+  Ellipsis,
+  File,
+  FileCode,
+  FilePlus,
+  FileText,
+  House,
+  Languages,
+  LayoutTemplate,
+  Moon,
+  PanelLeft,
+  Pencil,
+  Printer,
+  Save,
+  Sparkles,
+  Sun,
+  Trash2,
+  Undo2,
+  Upload,
+} from '@lucide/vue'
 import { inject, nextTick, onMounted, ref, watch } from 'vue'
 import { fetchRuntimeInfo } from '@/platform/tauri-runtime'
 import { ApiError, requestDocument, requestPdf, validateResume } from '@/api/client'
+import AiSettings from '@/components/AiSettings.vue'
 import FilLockup from '@/components/FilLockup.vue'
 import ImportDialog from '@/components/ImportDialog.vue'
 import { Button } from '@/components/ui/button'
@@ -18,7 +43,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -51,9 +75,10 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const importAccept = ref('.json,application/json')
 const accentDraft = ref(DEFAULT_ACCENT)
 const accentInvalid = ref(false)
-const renameOpen = ref(false)
-const renameDraft = ref('')
 const deleteOpen = ref(false)
+const renamePending = ref(false)
+const focusCvTitle = inject<() => void>('focusCvTitle', () => {})
+const aiOpen = ref(false)
 /** Badge app desktop Rust (null hors Tauri). */
 const desktopRuntime = ref<string | null>(null)
 
@@ -85,18 +110,24 @@ function onDuplicate() {
 }
 
 function openRename() {
-  renameDraft.value = active()?.name ?? ''
-  renameOpen.value = true
+  renamePending.value = true
 }
 
-function saveRename() {
-  store.renameActive(renameDraft.value)
-  renameOpen.value = false
+function onFileMenuCloseFocus(event: Event) {
+  if (!renamePending.value) return
+  renamePending.value = false
+  event.preventDefault()
+  focusCvTitle()
 }
 
 function onDelete() {
   store.removeActive(t.value.fallbackName)
   deleteOpen.value = false
+}
+
+function onSave() {
+  if (!store.saveActive()) return
+  show({ tone: 'ok', title: t.value.saved, errors: [] })
 }
 
 function onColor(event: Event) {
@@ -269,68 +300,58 @@ function onImportPdfSoon() {
             <ChevronDown class="size-3.5 shrink-0 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-64">
-          <DropdownMenuItem @click="onNew">
-            <Plus class="size-3.5" />
-            {{ t.new }}
-          </DropdownMenuItem>
+        <DropdownMenuContent align="end" class="w-56" @close-auto-focus="onFileMenuCloseFocus">
+          <DropdownMenuItem @click="onNew"><FilePlus />{{ t.new }}</DropdownMenuItem>
+          <DropdownMenuItem :disabled="!store.dirty" @click="onSave"><Save />{{ t.saveCv }}</DropdownMenuItem>
+          <DropdownMenuItem @click="onDuplicate"><Copy />{{ t.duplicate }}</DropdownMenuItem>
+          <DropdownMenuItem @click="openRename"><Pencil />{{ t.rename }}</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" @click="deleteOpen = true"><Trash2 />{{ t.delete }}</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel>{{ t.recentCvs }}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup :model-value="store.activeId" @update:model-value="setVariant">
-            <DropdownMenuRadioItem
-              v-for="variant in store.variants"
-              :key="variant.id"
-              :value="variant.id"
-              class="items-start py-2"
-            >
-              <span class="flex min-w-0 flex-col gap-0.5">
-                <span class="truncate">{{ variant.name }}</span>
-                <span class="font-mono text-[0.68rem] tracking-wide text-muted-foreground">
-                  {{ formatVariantDate(variant.updatedAt) }}
-                </span>
-              </span>
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem @click="onDuplicate">{{ t.duplicate }}</DropdownMenuItem>
-          <DropdownMenuItem @click="openRename">{{ t.rename }}</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" @click="deleteOpen = true">{{ t.delete }}</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger><Clock />{{ t.recentCvs }}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent class="max-h-80 w-64 overflow-y-auto">
+              <DropdownMenuRadioGroup :model-value="store.activeId" @update:model-value="setVariant">
+                <DropdownMenuRadioItem
+                  v-for="variant in store.variants"
+                  :key="variant.id"
+                  :value="variant.id"
+                  class="items-start py-2"
+                >
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span class="truncate">{{ variant.name }}</span>
+                    <span class="font-mono text-[0.68rem] tracking-wide text-muted-foreground">
+                      {{ formatVariantDate(variant.updatedAt) }}
+                    </span>
+                  </span>
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger><Upload />{{ t.importMenu }}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent class="w-52">
+              <DropdownMenuItem @click="pickImport('json')"><Braces />{{ t.importJson }}</DropdownMenuItem>
+              <DropdownMenuItem @click="pickImport('markdown')"><FileText />{{ t.importMarkdown }}</DropdownMenuItem>
+              <DropdownMenuItem @click="onImportPdfSoon"><File />{{ t.importPdf }}</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger><Download />{{ t.exportMenu }}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent class="w-56">
+              <DropdownMenuItem @click="onExportPdf"><File />{{ t.exportPdf }}</DropdownMenuItem>
+              <DropdownMenuItem @click="onExportDocument('/api/markdown', 'cv.md', t.markdownOk)"><FileText />{{ t.exportMarkdown }}</DropdownMenuItem>
+              <DropdownMenuItem @click="onExportJson"><Braces />{{ t.exportJson }}</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem @click="onExportDocument('/api/html', 'cv.html', t.htmlOk)"><FileCode />{{ t.exportHtml }}</DropdownMenuItem>
+              <DropdownMenuItem @click="onPrint"><Printer />{{ t.print }}</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button type="button" variant="outline" size="sm" class="gap-1.5" :aria-label="t.importMenu" :disabled="!store.active">
-            <Upload class="size-3.5" />
-            <span class="hidden sm:inline">{{ t.importMenu }}</span>
-            <ChevronDown class="size-3.5 opacity-60" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-52">
-          <DropdownMenuItem @click="pickImport('json')">{{ t.importJson }}</DropdownMenuItem>
-          <DropdownMenuItem @click="pickImport('markdown')">{{ t.importMarkdown }}</DropdownMenuItem>
-          <DropdownMenuItem @click="onImportPdfSoon">{{ t.importPdf }}</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button type="button" size="sm" class="gap-1.5" :aria-label="t.exportMenu" :disabled="!store.active">
-            <Download class="size-3.5" />
-            <span class="hidden sm:inline">{{ t.exportMenu }}</span>
-            <ChevronDown class="size-3.5 opacity-60" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-56">
-          <DropdownMenuItem @click="onExportPdf">{{ t.exportPdf }}</DropdownMenuItem>
-          <DropdownMenuItem @click="onExportDocument('/api/markdown', 'cv.md', t.markdownOk)">{{ t.exportMarkdown }}</DropdownMenuItem>
-          <DropdownMenuItem @click="onExportJson">{{ t.exportJson }}</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem @click="onExportDocument('/api/html', 'cv.html', t.htmlOk)">{{ t.exportHtml }}</DropdownMenuItem>
-          <DropdownMenuItem @click="onPrint">{{ t.print }}</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Button type="button" variant="outline" size="icon" :aria-label="t.aiSettings" @click="aiOpen = true">
+        <Sparkles />
+      </Button>
 
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
@@ -339,7 +360,7 @@ function onImportPdfSoon() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-56">
-          <DropdownMenuItem @click="onHome">{{ t.home }}</DropdownMenuItem>
+          <DropdownMenuItem @click="onHome"><House />{{ t.home }}</DropdownMenuItem>
           <DropdownMenuSeparator />
 
           <DropdownMenuSub>
@@ -370,7 +391,7 @@ function onImportPdfSoon() {
           </DropdownMenuSub>
 
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{{ t.theme }}</DropdownMenuSubTrigger>
+            <DropdownMenuSubTrigger><LayoutTemplate />{{ t.theme }}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup :model-value="store.active?.theme" @update:model-value="setTheme">
                 <DropdownMenuRadioItem v-for="id in CV_THEMES" :key="id" :value="id">
@@ -381,7 +402,7 @@ function onImportPdfSoon() {
           </DropdownMenuSub>
 
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{{ t.uiLanguage }}</DropdownMenuSubTrigger>
+            <DropdownMenuSubTrigger><Languages />{{ t.uiLanguage }}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup :model-value="store.uiLang" @update:model-value="setUiLang">
                 <DropdownMenuRadioItem value="fr">{{ t.french }}</DropdownMenuRadioItem>
@@ -400,23 +421,6 @@ function onImportPdfSoon() {
 
     <input ref="fileInput" class="sr-only" type="file" :accept="importAccept" tabindex="-1" @change="onImport" />
 
-    <Dialog v-model:open="renameOpen">
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{{ t.renameTitle }}</DialogTitle>
-          <DialogDescription>{{ t.variantName }}</DialogDescription>
-        </DialogHeader>
-        <div class="field">
-          <Label for="variant-name">{{ t.variantName }}</Label>
-          <Input id="variant-name" v-model="renameDraft" maxlength="80" />
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" @click="renameOpen = false">{{ t.cancel }}</Button>
-          <Button type="button" @click="saveRename">{{ t.renameAction }}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-
     <Dialog v-model:open="deleteOpen">
       <DialogContent>
         <DialogHeader>
@@ -431,5 +435,15 @@ function onImportPdfSoon() {
     </Dialog>
 
     <ImportDialog v-model:open="importOpen" :repairs="importRepairs" @confirm="confirmImport" @cancel="cancelImport" />
+
+    <Dialog v-model:open="aiOpen">
+      <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{{ t.aiSettings }}</DialogTitle>
+          <DialogDescription>{{ t.aiMissingKeyHelp }}</DialogDescription>
+        </DialogHeader>
+        <AiSettings v-if="aiOpen" @saved="aiOpen = false" />
+      </DialogContent>
+    </Dialog>
   </header>
 </template>

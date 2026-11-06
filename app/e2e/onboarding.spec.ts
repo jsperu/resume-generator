@@ -19,6 +19,7 @@ Mars 2020 - Présent
 test('l’accueil importe un Markdown et permet de reprendre le CV', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
+  await page.getByRole('button', { name: 'Accueil', exact: true }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, crée le CV parfait' })).toBeVisible()
   await page.getByRole('button', { name: 'Formulaire' }).click()

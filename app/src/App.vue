@@ -2,6 +2,7 @@
 import { Eye, List, Pencil } from '@lucide/vue'
 import { onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import AppHeader from '@/components/AppHeader.vue'
+import CvTitle from '@/components/CvTitle.vue'
 import FilLoader from '@/components/FilLoader.vue'
 import BannerBar from '@/components/BannerBar.vue'
 import EditorPane from '@/components/EditorPane.vue'
@@ -23,7 +24,9 @@ const store = useResumeStore()
 const t = useUi()
 const ready = ref(false)
 const preview = ref<{ printPreview: () => boolean } | null>(null)
-const { screen } = useScreen()
+const titleBar = ref<{ focus: () => void } | null>(null)
+provide('focusCvTitle', () => titleBar.value?.focus())
+const { screen, showEditor: openEditor } = useScreen()
 const { desktop, mobilePane, navPanel } = useShell()
 
 provide('printPreview', () => preview.value?.printPreview() ?? false)
@@ -38,6 +41,15 @@ onMounted(async () => {
     document.documentElement.classList.add('dark')
   }
   store.ensureLoaded()
+  if (!store.savedVariants.length) {
+    try {
+      await store.seedExample(t.value.exampleName)
+      openEditor()
+      showEditor()
+    } catch {
+      // L'accueil reste disponible si l'exemple ne charge pas.
+    }
+  }
   store.enablePreview()
   ready.value = true
   window.addEventListener('keydown', onKey)
@@ -74,6 +86,7 @@ function showPreviewPane() {
       <a class="skip" href="#preview" @click="showPreviewPane">{{ t.skipPreview }}</a>
       <AppHeader />
       <BannerBar />
+      <CvTitle ref="titleBar" />
 
       <ResizablePanelGroup v-if="desktop" direction="horizontal" class="min-h-0 flex-1">
         <ResizablePanel ref="navPanel" :default-size="20" :min-size="14" :collapsible="true" :collapsed-size="0">
