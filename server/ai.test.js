@@ -54,6 +54,29 @@ test('la consigne optionnelle reste un paramètre du prompt', () => {
   assert.match(withInstruction[0].content, /career positioning/i);
 });
 
+test('une consigne fournie à improveSection est transmise au modèle', async () => {
+  let sent = null;
+  const result = await improveSection({
+    section: 'tagline',
+    lang: 'fr',
+    data: { tagline: 'Accroche exemple' },
+    instruction: 'Raccourcis au maximum',
+    env: { AI_PROVIDER: 'ollama' },
+    fetchImpl: async (_url, init) => {
+      sent = JSON.parse(init.body).messages;
+      return completion({
+        analysis: { strengths: [], issues: [], atsGaps: [], missingMetrics: [] },
+        proposal: { tagline: 'Accroche exemple' },
+      });
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.ok(Array.isArray(sent));
+  const note = sent.find((message) => /Consigne supplémentaire/.test(message.content));
+  assert.ok(note, 'le message de consigne est présent dans la requête');
+  assert.match(note.content, /Raccourcis au maximum/);
+});
+
 test('une relecture valide est acceptée, un chiffre ou un employeur nouveau est refusé', async () => {
   let calls = 0;
   const good = await improveSection({

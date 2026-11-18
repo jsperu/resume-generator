@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { Sparkles } from '@lucide/vue'
+import { MessageSquarePlus, Sparkles } from '@lucide/vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { ApiError, fetchAiStatus, improveSection } from '@/api/client'
 import AiSettings from '@/components/AiSettings.vue'
 import FilLoader from '@/components/FilLoader.vue'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
@@ -29,7 +31,8 @@ const store = useResumeStore()
 const t = useUi()
 const { show } = useBanner()
 const open = ref(false)
-const phase = ref<'loading' | 'waiting' | 'ready' | 'error' | 'nokey'>('loading')
+const phase = ref<'form' | 'loading' | 'waiting' | 'ready' | 'error' | 'nokey'>('form')
+const instruction = ref('')
 const aiCode = ref<string | null>(null)
 const masked = ref(false)
 const errorText = ref('')
@@ -66,6 +69,19 @@ watch(open, (value) => {
 })
 
 onUnmounted(stopRun)
+
+function openWithForm() {
+  stopRun()
+  instruction.value = ''
+  errorText.value = ''
+  aiCode.value = null
+  masked.value = false
+  rows.value = []
+  proposal.value = null
+  analysis.value = { strengths: [], issues: [], atsGaps: [], missingMetrics: [] }
+  phase.value = 'form'
+  open.value = true
+}
 
 const groups = computed(() => [
   { key: 'strengths', title: t.value.strengths, items: analysis.value.strengths },
@@ -136,11 +152,11 @@ async function run() {
     let waited = false
     while (token === runId && open.value) {
       try {
-        // v1 sends no instruction. The client still accepts one for a later field.
         const result = await improveSection({
           section: props.section,
           data: payload,
           lang: current.lang,
+          instruction: instruction.value.trim() || undefined,
           identity: resumeIdentity(current.data),
         })
         if (token !== runId) return
@@ -224,10 +240,16 @@ function decline() {
 </script>
 
 <template>
-  <Button type="button" variant="outline" size="sm" class="gap-1.5" :disabled="!store.active" @click="run">
-    <Sparkles class="size-3.5" />
-    {{ t.improve }}
-  </Button>
+  <div class="flex items-center gap-2">
+    <Button type="button" variant="outline" size="sm" class="gap-1.5" :disabled="!store.active" @click="run">
+      <Sparkles class="size-3.5" />
+      {{ t.improve }}
+    </Button>
+    <Button type="button" variant="outline" size="sm" class="gap-1.5" :disabled="!store.active" @click="openWithForm">
+      <MessageSquarePlus class="size-3.5" />
+      {{ t.aiWithInstruction }}
+    </Button>
+  </div>
 
   <Dialog v-model:open="open">
     <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
@@ -235,6 +257,24 @@ function decline() {
         <DialogTitle>{{ t.improveTitle }}</DialogTitle>
         <DialogDescription>{{ t.aiScope }}</DialogDescription>
       </DialogHeader>
+
+      <section v-if="phase !== 'loading' && phase !== 'waiting'" class="stack" :aria-label="t.aiInstruction">
+        <Label for="ai-instruction">{{ t.aiInstruction }}</Label>
+        <Textarea id="ai-instruction" v-model="instruction" rows="2" :placeholder="t.aiInstructionPlaceholder" />
+        <p class="hint">{{ t.aiInstructionHint }}</p>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            v-for="suggestion in t.aiSuggestions"
+            :key="suggestion"
+            type="button"
+            variant="outline"
+            size="sm"
+            @click="instruction = suggestion"
+          >
+            {{ suggestion }}
+          </Button>
+        </div>
+      </section>
 
       <p v-if="phase === 'loading' || phase === 'waiting'" class="flex items-center gap-3" role="status">
         <FilLoader :size="28" />
@@ -283,10 +323,16 @@ function decline() {
         </section>
       </div>
 
-      <DialogFooter v-if="phase === 'ready' && rows.length === 0">
+      <DialogFooter v-if="phase === 'form'">
+        <Button type="button" variant="outline" @click="decline">{{ t.cancel }}</Button>
+        <Button type="button" @click="run">{{ t.aiLaunch }}</Button>
+      </DialogFooter>
+      <DialogFooter v-else-if="phase === 'ready' && rows.length === 0">
+        <Button type="button" variant="outline" @click="run">{{ t.aiRerun }}</Button>
         <Button type="button" @click="decline">{{ t.close }}</Button>
       </DialogFooter>
       <DialogFooter v-else-if="phase === 'ready'">
+        <Button type="button" variant="outline" @click="run">{{ t.aiRerun }}</Button>
         <Button type="button" variant="outline" @click="decline">{{ t.decline }}</Button>
         <Button type="button" :disabled="selected.length === 0" @click="accept">{{ t.accept }}</Button>
       </DialogFooter>
