@@ -22,9 +22,10 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
       json: { ready: true, provider: 'ollama', code: null },
     })
   })
+  let lastInstruction: unknown
   await page.route('**/api/improve', async (route) => {
     const body = route.request().postDataJSON() as { section?: string, data?: { tagline?: string }, instruction?: string }
-    expect(body.instruction).toBeUndefined()
+    lastInstruction = body.instruction
     const proposal = body.section === 'tagline'
       ? { tagline: 'Fictional profile, not a real person' }
       : body.data
@@ -208,7 +209,8 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await page.getByRole('button', { name: 'Améliorer avec l’IA' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('No measurable outcome is stated')).toBeVisible()
-  await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  expect(lastInstruction).toBeUndefined()
+  await expect(dialog.getByRole('textbox', { name: 'Consigne optionnelle' })).toHaveValue('')
   if (screenshotDir) {
     await page.screenshot({ path: path.join(screenshotDir, 'editor-ai-diff.png'), fullPage: false })
   }
@@ -221,4 +223,34 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   await expect(tagline).toHaveValue('Fictional profile, not a real person')
   await page.getByRole('button', { name: 'Annuler', exact: true }).click()
   await expect(tagline).toHaveValue('Fictional profile — not a real person')
+})
+
+test('la consigne optionnelle est envoyée à /api/improve', async ({ page }) => {
+  let received: unknown
+  await page.route('**/api/ai', async (route) => {
+    await route.fulfill({
+      json: { ready: true, provider: 'ollama', code: null },
+    })
+  })
+  await page.route('**/api/improve', async (route) => {
+    const body = route.request().postDataJSON() as { instruction?: string }
+    received = body.instruction
+    await route.fulfill({
+      json: {
+        analysis: { strengths: ['Accroche fictive'], issues: [], atsGaps: [], missingMetrics: [] },
+        proposal: { tagline: 'Accroche retravaillée' },
+      },
+    })
+  })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+
+  await page.getByRole('button', { name: 'Accroche', exact: true }).click()
+  await page.getByRole('button', { name: /consigne/i }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: 'Consigne optionnelle' }).fill('Raccourcis au maximum')
+  await dialog.getByRole('button', { name: 'Lancer la relecture' }).click()
+  await expect(dialog.getByText('Modifications proposées')).toBeVisible()
+  expect(received).toBe('Raccourcis au maximum')
 })

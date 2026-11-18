@@ -106,7 +106,7 @@ Les thèmes ne changent que la typographie, les titres et la densité : la mise 
 
 « Améliorer avec l’IA » relit la section affichée, ou un poste dans Expériences. La relecture corrige la langue et clarifie le texte pour un ATS. Elle ne change pas le positionnement, n’ajoute pas de fait, de chiffre, d’employeur ou de date, et ne réordonne pas les entrées. Les chiffres manquants sont signalés dans l’analyse. Accepter applique la proposition (annulable), Refuser la jette.
 
-Il n’y a pas de champ de consigne en v1. Le serveur accepte déjà un `instruction` optionnel sur `POST /api/improve`, ignoré par l’interface, pour pouvoir en ajouter un plus tard.
+Une consigne optionnelle affine la relecture : le bouton « Avec une consigne… » ouvre un champ (avec des suggestions prêtes à l’emploi), « Lancer la relecture » l’envoie, et « Relancer avec cette consigne » permet d’itérer. La consigne part comme `instruction` sur `POST /api/improve` ; elle n’est appliquée que si elle ne contredit pas les règles ci-dessus (aucun fait, chiffre ou employeur inventé).
 
 Le client est compatible OpenAI. Le bouton étoile dans l’en-tête ouvre les réglages : on y colle une clé, on choisit le modèle, et « Tester la connexion » envoie la phrase fixe « Réponds uniquement par OK. » sans rien enregistrer. La clé est écrite dans `~/.resume-generator/ai.json` (mode `0600`). L’interface n’en reçoit que les quatre derniers caractères.
 
