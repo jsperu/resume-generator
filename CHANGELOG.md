@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.9.0](https://github.com/jsperu/resume-generator/compare/v2.8.0...v2.9.0) (2026-11-22)
+
+### Features
+
+* add Cmd/Ctrl+S save shortcut ([#18](https://github.com/jsperu/resume-generator/issues/18)) ([#38](https://github.com/jsperu/resume-generator/issues/38)) ([e44f236](https://github.com/jsperu/resume-generator/commit/e44f23682d1e3a1d833d942b4f811f76920be148))
+
 ## [2.8.0](https://github.com/jsperu/resume-generator/compare/v2.7.0...v2.8.0) (2026-11-22)
 
 ### Features
