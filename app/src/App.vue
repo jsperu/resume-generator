@@ -26,7 +26,7 @@ const ready = ref(false)
 const preview = ref<{ printPreview: () => boolean } | null>(null)
 const titleBar = ref<{ focus: () => void } | null>(null)
 provide('focusCvTitle', () => titleBar.value?.focus())
-const { screen, showEditor: openEditor } = useScreen()
+const { screen, showWelcome, showEditor: openEditor } = useScreen()
 const { desktop, mobilePane, navPanel } = useShell()
 
 provide('printPreview', () => preview.value?.printPreview() ?? false)
@@ -42,6 +42,8 @@ onMounted(async () => {
   }
   store.ensureLoaded()
   if (!store.savedVariants.length) {
+    // Pas de CV enregistré : l’accueil (ou exemple seedé vers l’éditeur).
+    showWelcome()
     try {
       await store.seedExample(t.value.exampleName)
       openEditor()
@@ -49,6 +51,11 @@ onMounted(async () => {
     } catch {
       // L'accueil reste disponible si l'exemple ne charge pas.
     }
+  } else if (screen.value === 'editor') {
+    // Dernier écran = éditeur → rouvre le CV actif déjà restauré par le store.
+    showEditor()
+  } else {
+    showWelcome()
   }
   store.enablePreview()
   ready.value = true
