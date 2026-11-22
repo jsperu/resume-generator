@@ -99,8 +99,9 @@ Chaque variante a un thème, choisi dans l'en-tête et enregistré avec elle :
 | **Moderne** | titres sans capitales avec filet vertical, un peu plus d'air |
 | **Serif** | Georgia/Times, titres éditoriaux, filet fin |
 | **Compact** | corps et espacements réduits pour tenir sur une page |
+| **Fil** | Instrument Sans + Fraunces, fil de marge et point vermillon — identité produit |
 
-Les thèmes ne changent que la typographie, les titres et la densité : la mise en page reste une colonne (ordre de lecture ATS). La couleur d'accent reste indépendante. En CLI : `--theme classique|moderne|serif|compact`.
+Les thèmes ne changent que la typographie, les titres et la densité : la mise en page reste une colonne (ordre de lecture ATS). La couleur d'accent reste indépendante. En CLI : `--theme classique|moderne|serif|compact|fil`.
 
 ### Relecture
 
