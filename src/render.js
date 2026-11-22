@@ -88,6 +88,8 @@ function expandCss(cssPath) {
 const inlineCssCache = new Map();
 
 function inlineStyles(cssPath) {
+  // En dev, relire le CSS à chaque rendu pour que styles/cv.css soit pris en compte sans restart.
+  if (process.env.NODE_ENV !== 'production') return expandCss(cssPath);
   if (!inlineCssCache.has(cssPath)) inlineCssCache.set(cssPath, expandCss(cssPath));
   return inlineCssCache.get(cssPath);
 }
