@@ -217,6 +217,15 @@ function toggle(path: string, event: Event) {
     : selected.value.filter((item) => item !== path)
 }
 
+const allSelected = computed(() => (
+  rows.value.length > 0 && rows.value.every((row) => selected.value.includes(row.path))
+))
+
+function toggleAll(event: Event) {
+  const checked = (event.target as HTMLInputElement).checked
+  selected.value = checked ? rows.value.map((row) => row.path) : []
+}
+
 function accept() {
   if (!proposal.value || !source.value) return
   const chosen = new Set(selected.value)
@@ -232,6 +241,15 @@ function accept() {
   writePayload(next)
   open.value = false
   show({ tone: 'ok', title: t.value.aiApplied, errors: [] })
+}
+
+function onAcceptEnter(event: KeyboardEvent) {
+  if (phase.value !== 'ready' || rows.value.length === 0 || selected.value.length === 0) return
+  const target = event.target as HTMLElement | null
+  const tag = target?.tagName
+  if (tag === 'TEXTAREA' || tag === 'BUTTON') return
+  event.preventDefault()
+  accept()
 }
 
 function decline() {
@@ -252,7 +270,7 @@ function decline() {
   </div>
 
   <Dialog v-model:open="open">
-    <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+    <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-3xl" @keydown.enter="onAcceptEnter">
       <DialogHeader>
         <DialogTitle>{{ t.improveTitle }}</DialogTitle>
         <DialogDescription>{{ t.aiScope }}</DialogDescription>
@@ -308,18 +326,24 @@ function decline() {
         <section :aria-label="t.changedFields" class="stack">
           <h3>{{ t.changedFields }}</h3>
           <p v-if="!rows.length" class="empty">{{ t.aiNoChanges }}</p>
-          <ul v-else class="ai-diff">
-            <li v-for="row in rows" :key="row.path">
-              <label class="check">
-                <input type="checkbox" :checked="selected.includes(row.path)" @change="toggle(row.path, $event)" />
-                <span>{{ row.path }}</span>
-              </label>
-              <div class="diff-grid">
-                <p><span class="diff-label">{{ t.before }}</span> {{ row.before || '—' }}</p>
-                <p><span class="diff-label">{{ t.after }}</span> {{ row.after || '—' }}</p>
-              </div>
-            </li>
-          </ul>
+          <template v-else>
+            <label class="check">
+              <input type="checkbox" :checked="allSelected" @change="toggleAll" />
+              <span>{{ t.selectAll }}</span>
+            </label>
+            <ul class="ai-diff">
+              <li v-for="row in rows" :key="row.path">
+                <label class="check">
+                  <input type="checkbox" :checked="selected.includes(row.path)" @change="toggle(row.path, $event)" />
+                  <span>{{ row.path }}</span>
+                </label>
+                <div class="diff-grid">
+                  <p><span class="diff-label">{{ t.before }}</span> {{ row.before || '—' }}</p>
+                  <p><span class="diff-label">{{ t.after }}</span> {{ row.after || '—' }}</p>
+                </div>
+              </li>
+            </ul>
+          </template>
         </section>
       </div>
 
