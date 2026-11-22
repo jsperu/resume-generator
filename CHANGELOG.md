@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.10.0](https://github.com/jsperu/resume-generator/compare/v2.9.0...v2.10.0) (2026-11-22)
+
+### Features
+
+* select-all and Enter to accept AI diffs ([#20](https://github.com/jsperu/resume-generator/issues/20)) ([#41](https://github.com/jsperu/resume-generator/issues/41)) ([f559bd4](https://github.com/jsperu/resume-generator/commit/f559bd4f9c999918a969124555fdc5a0e1933fac))
+
+### Bug Fixes
+
+* align hero copy with shipped features ([#19](https://github.com/jsperu/resume-generator/issues/19)) ([#40](https://github.com/jsperu/resume-generator/issues/40)) ([c71e2a0](https://github.com/jsperu/resume-generator/commit/c71e2a08c744996f5272d6db21c7e77109b17a46))
+* skip inline CSS cache outside production ([#22](https://github.com/jsperu/resume-generator/issues/22)) ([#43](https://github.com/jsperu/resume-generator/issues/43)) ([0731bce](https://github.com/jsperu/resume-generator/commit/0731bceb984bbc78476f91845b2dbf15adeaddc9))
+
 ## [2.9.0](https://github.com/jsperu/resume-generator/compare/v2.8.0...v2.9.0) (2026-11-22)
 
 ### Features
