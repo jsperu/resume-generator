@@ -30,6 +30,21 @@ const t = useUi()
 const store = useResumeStore()
 const { section, selectSection } = useShell()
 
+const lastSavedLabel = computed(() => {
+  const iso = store.active?.updatedAt
+  if (!iso) return ''
+  if (!store.savedVariants.some((variant) => variant.id === store.activeId)) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const time = date.toLocaleString(store.uiLang === 'en' ? 'en-GB' : 'fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return t.value.lastSavedAt(time)
+})
+
 const icons: Record<SectionId, Component> = {
   profile: User,
   tagline: MessageSquareQuote,
@@ -74,7 +89,10 @@ const items = computed(() => [
       </SidebarContent>
       <SidebarFooter class="p-3">
         <p v-if="store.dirty" class="empty">{{ t.unsavedCv }}</p>
-        <p v-else-if="store.savedVariants.some((variant) => variant.id === store.activeId)" class="empty">{{ t.saved }}</p>
+        <template v-else-if="store.savedVariants.some((variant) => variant.id === store.activeId)">
+          <p class="empty">{{ t.saved }}</p>
+          <p v-if="lastSavedLabel" class="empty">{{ lastSavedLabel }}</p>
+        </template>
         <p class="empty">{{ t.localOnly }}</p>
       </SidebarFooter>
     </Sidebar>

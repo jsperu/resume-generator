@@ -15,6 +15,7 @@ import {
   ResizablePanelGroup,
 } from '@/components/ui/resizable'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useBanner } from '@/composables/banner'
 import { useScreen } from '@/composables/screen'
 import { useShell } from '@/composables/shell'
 import { useUi } from '@/composables/useUi'
@@ -22,6 +23,7 @@ import { useResumeStore } from '@/stores/resume'
 
 const store = useResumeStore()
 const t = useUi()
+const { show } = useBanner()
 const ready = ref(false)
 const preview = ref<{ printPreview: () => boolean } | null>(null)
 const titleBar = ref<{ focus: () => void } | null>(null)
@@ -65,7 +67,18 @@ onMounted(async () => {
 onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 function onKey(event: KeyboardEvent) {
-  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z' || event.shiftKey) return
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey) return
+  const key = event.key.toLowerCase()
+
+  if (key === 's') {
+    event.preventDefault()
+    if (screen.value !== 'editor') return
+    if (!store.saveActive()) return
+    show({ tone: 'ok', title: t.value.saved, errors: [] })
+    return
+  }
+
+  if (key !== 'z') return
   const target = event.target as HTMLElement | null
   const tag = target?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return
