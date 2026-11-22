@@ -42,7 +42,7 @@ test('l’accueil importe un Markdown et permet de reprendre le CV', async ({ pa
   await expect(frame.getByRole('heading', { level: 1, name: 'Jeanne Markdown' })).toBeVisible()
   await expect(page.getByLabel('Nom complet')).toHaveValue('Jeanne Markdown')
 
-  await page.getByRole('button', { name: 'Plus d’actions' }).click()
+  await page.getByRole('button', { name: 'Fichier' }).click()
   await page.getByRole('menuitem', { name: 'Accueil', exact: true }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, crée le CV parfait' })).toBeVisible()

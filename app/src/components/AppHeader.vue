@@ -301,6 +301,8 @@ function onImportPdfSoon() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-56" @close-auto-focus="onFileMenuCloseFocus">
+          <DropdownMenuItem @click="onHome"><House />{{ t.home }}</DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem @click="onNew"><FilePlus />{{ t.new }}</DropdownMenuItem>
           <DropdownMenuItem :disabled="!store.dirty" @click="onSave"><Save />{{ t.saveCv }}</DropdownMenuItem>
           <DropdownMenuItem @click="onDuplicate"><Copy />{{ t.duplicate }}</DropdownMenuItem>
@@ -360,9 +362,6 @@ function onImportPdfSoon() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-56">
-          <DropdownMenuItem @click="onHome"><House />{{ t.home }}</DropdownMenuItem>
-          <DropdownMenuSeparator />
-
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <span class="mr-2 size-3 shrink-0 rounded-full border" :style="{ background: store.active?.accent }" />
