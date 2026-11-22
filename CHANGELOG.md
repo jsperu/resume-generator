@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/jsperu/resume-generator/compare/v2.7.0...v2.8.0) (2026-11-22)
+
+### Features
+
+* consigne optionnelle pour la relecture IA ([7d4ca4e](https://github.com/jsperu/resume-generator/commit/7d4ca4eff1552369624c36309bf750f511998ae4))
+* reopen last active CV on launch ([#17](https://github.com/jsperu/resume-generator/issues/17)) ([#37](https://github.com/jsperu/resume-generator/issues/37)) ([2926ec9](https://github.com/jsperu/resume-generator/commit/2926ec9888df65427e895e567b1ff0498fd6ded4))
+
 ## [2.7.0](https://github.com/jsperu/resume-generator/compare/v2.6.0...v2.7.0) (2026-11-06)
 
 ### Features
