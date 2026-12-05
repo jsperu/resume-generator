@@ -68,42 +68,42 @@ onMounted(() => {
     </header>
 
     <main class="relative z-10">
-      <section class="landing-hero mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-24 lg:pt-12">
-        <div class="landing-copy relative max-w-xl overflow-hidden lg:py-6">
-          <div class="landing-copy-inner relative z-[1]">
-            <p class="font-mono text-[0.72rem] font-medium tracking-[0.22em] text-[var(--fil-vermillon)] uppercase">
-              {{ t.landing.eyebrow }}
-            </p>
-            <h1 class="mt-5 text-[clamp(2.6rem,5vw,4.1rem)] leading-[0.94] font-semibold tracking-[-0.035em]">
-              {{ heroTitle }}<span class="landing-title-dot" aria-hidden="true">.</span>
-            </h1>
-            <p class="mt-4 font-mono text-[0.78rem] font-medium tracking-[0.14em] text-[var(--fil-graphite)] uppercase dark:text-[var(--fil-lin)]">
-              {{ t.landing.subtitle }}
-            </p>
-            <p class="mt-5 max-w-md text-[1.02rem] leading-relaxed text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
-              {{ t.landing.body }}
-            </p>
-            <div class="mt-9 flex flex-wrap items-center gap-3">
-              <Button as-child class="h-12 rounded-full px-7 text-base">
-                <RouterLink to="/app">{{ t.landing.openApp }}</RouterLink>
-              </Button>
-              <Button as-child variant="outline" class="h-12 rounded-full border-[var(--fil-encre)]/20 bg-transparent px-7 text-base dark:border-[var(--fil-landing-bg)]/25">
-                <a :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.download }}</a>
-              </Button>
-            </div>
-            <p class="mt-8 font-mono text-[0.68rem] tracking-[0.14em] text-[var(--fil-graphite)] uppercase dark:text-[var(--fil-lin)]">
-              {{ t.landing.meta }}
-            </p>
+      <section class="landing-hero mx-auto grid w-full max-w-6xl items-center gap-8 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,0.95fr)] lg:gap-6 lg:pb-24 lg:pt-12">
+        <div class="landing-copy relative max-w-xl lg:py-6">
+          <p class="font-mono text-[0.72rem] font-medium tracking-[0.22em] text-[var(--fil-vermillon)] uppercase">
+            {{ t.landing.eyebrow }}
+          </p>
+          <h1 class="mt-5 text-[clamp(2.6rem,5vw,4.1rem)] leading-[0.94] font-semibold tracking-[-0.035em]">
+            {{ heroTitle }}<span class="landing-title-dot" aria-hidden="true">.</span>
+          </h1>
+          <p class="mt-4 font-mono text-[0.78rem] font-medium tracking-[0.14em] text-[var(--fil-graphite)] uppercase dark:text-[var(--fil-lin)]">
+            {{ t.landing.subtitle }}
+          </p>
+          <p class="mt-5 max-w-md text-[1.02rem] leading-relaxed text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
+            {{ t.landing.body }}
+          </p>
+          <div class="mt-9 flex flex-wrap items-center gap-3">
+            <Button as-child class="h-12 rounded-full px-7 text-base">
+              <RouterLink to="/app">{{ t.landing.openApp }}</RouterLink>
+            </Button>
+            <Button as-child variant="outline" class="h-12 rounded-full border-[var(--fil-encre)]/20 bg-transparent px-7 text-base dark:border-[var(--fil-landing-bg)]/25">
+              <a :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.download }}</a>
+            </Button>
           </div>
+          <p class="mt-8 font-mono text-[0.68rem] tracking-[0.14em] text-[var(--fil-graphite)] uppercase dark:text-[var(--fil-lin)]">
+            {{ t.landing.meta }}
+          </p>
+        </div>
 
-          <!-- Fil animé : peut chevaucher le texte ; clipé pour ne jamais entrer dans la colonne image. -->
-          <svg class="landing-thread pointer-events-none absolute inset-y-6 right-0 hidden w-16 text-[var(--fil-encre)] lg:block dark:text-[var(--fil-landing-bg)]" viewBox="0 0 64 420" fill="none" aria-hidden="true">
+        <!-- Colonne dédiée au fil : gutter entre copy et carousel, sans chevauchement. -->
+        <div class="landing-thread-gutter relative hidden h-full min-h-[22rem] overflow-hidden lg:block" aria-hidden="true">
+          <svg class="landing-thread pointer-events-none absolute inset-x-0 top-8 h-[78%] w-full text-[var(--fil-encre)] dark:text-[var(--fil-landing-bg)]" viewBox="0 0 56 420" fill="none" preserveAspectRatio="xMidYMin meet">
             <path class="landing-thread-path" d="M8 8 H40 V36 H8 V64 H48 V92 H8 V120 H28 V148 H40 V176 H8 V204 H48 V232 H8 V260 H28 V288 H40 V316 H8 V344 H32" />
             <circle class="landing-thread-dot" cx="32" cy="344" r="4" />
           </svg>
         </div>
 
-        <div class="landing-visual relative z-[2] min-w-0 overflow-hidden isolate">
+        <div class="landing-visual relative min-w-0 overflow-hidden">
           <LandingHeroCarousel />
         </div>
       </section>
@@ -247,9 +247,13 @@ onMounted(() => {
   animation: landing-thread-draw 3.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
 }
 
+.landing-thread-gutter {
+  justify-self: stretch;
+}
+
 .landing-thread-dot {
   fill: var(--fil-vermillon);
-  transform-origin: 36px 344px;
+  transform-origin: 32px 344px;
   animation: landing-thread-drop 3.4s infinite;
 }
 
