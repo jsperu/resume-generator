@@ -35,7 +35,7 @@ const busy = ref<'test' | 'save' | 'forget' | ''>('')
 const testMessage = ref('')
 const testOk = ref<boolean | null>(null)
 const hydrating = ref(false)
-const mode = ref<'off' | 'operator' | 'byok' | 'local'>('local')
+const mode = ref<'off' | 'operator' | 'byok' | 'local'>('off')
 const canPersist = ref(true)
 const operatorLocked = computed(() => mode.value === 'operator')
 

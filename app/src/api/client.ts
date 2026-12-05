@@ -224,7 +224,7 @@ function asSaved(value: unknown): Record<string, AiSavedKey> {
 
 function asMode(value: unknown): AiMode {
   if (value === 'off' || value === 'operator' || value === 'byok' || value === 'local') return value
-  return 'local'
+  return 'off'
 }
 
 function asRateLimit(value: unknown): AiRateLimit | null {
@@ -237,9 +237,13 @@ function asRateLimit(value: unknown): AiRateLimit | null {
 }
 
 function asStatus(payload: Record<string, unknown>): AiStatus {
-  const mode = asMode(payload.mode)
+  const hasMode = typeof payload.mode === 'string'
+  // Legacy mocks without `mode` stay usable; product default remains off when the field is present/unknown.
+  const mode = hasMode
+    ? asMode(payload.mode)
+    : (payload.enabled === false ? 'off' : 'local')
   return {
-    enabled: payload.enabled !== false && mode !== 'off',
+    enabled: payload.enabled === true || (payload.enabled !== false && mode !== 'off'),
     mode,
     ready: payload.ready === true,
     provider: typeof payload.provider === 'string' ? payload.provider : '',

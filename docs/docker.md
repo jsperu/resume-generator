@@ -20,29 +20,31 @@ Works with any Docker host (Compose, Coolify, etc.).
 | `HOST` | `0.0.0.0` | Listen address (required behind a reverse proxy) |
 | `NODE_ENV` | `production` | Production mode (does not change bind by itself) |
 | `PDF_MAX_CONCURRENT` | `2` | Max parallel PDF jobs |
-| `AI_MODE` | `operator` (image) | AI **enabled** by default. Outside Docker, unset → `local`. Explicit opts: `byok`, `off` |
+| `AI_MODE` | `off` (image / unset) | AI **disabled** by default. Enable explicitly: `local`, `operator`, or `byok` |
 | `AI_RATE_LIMIT_PER_MINUTE` / `AI_RATE_LIMIT_PER_DAY` | mode defaults | Caps on `POST /api/improve` per IP (`X-Forwarded-For`) |
 
 Without `HOST`, the server defaults to `127.0.0.1` (local / desktop). Full AI presets: see `.env.example`.
 
 ### AI for public deploy
 
-AI stays on by default (`AI_MODE=operator` in the image). Set a server key:
+AI is off by default (`AI_MODE=off` in the image). Opt in explicitly:
 
 ```bash
-# Default (already in the image) — operator key + rate limits
+# Default — AI hidden / routes blocked
+AI_MODE=off
+
+# Operator key + rate limits
 AI_MODE=operator
 AI_PROVIDER=groq
 AI_API_KEY=…
-# optional overrides:
 # AI_RATE_LIMIT_PER_MINUTE=5
 # AI_RATE_LIMIT_PER_DAY=40
 
-# Explicit: client keys only (never written on shared server disk)
+# Client keys only (never written on shared server disk)
 # AI_MODE=byok
 
-# Explicit: hide AI UI / block improve·test·PUT
-# AI_MODE=off
+# Desktop-style file settings (not for multi-tenant)
+# AI_MODE=local
 ```
 
 In `byok`, never set a shared `AI_API_KEY` on the server: keys stay in the visitor’s browser and are sent per request.

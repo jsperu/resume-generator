@@ -1,22 +1,21 @@
 /**
  * AI deployment modes.
  *
- * Default when unset: `local` — AI stays **enabled** (prior on baseline for desktop/Tauri).
- * Docker image sets `AI_MODE=operator` so public/self-host also ships with AI enabled.
- * `off` and `byok` are explicit opts (never the implicit default).
+ * Default when unset: `off` — feature disabled until explicitly enabled
+ * (`local`, `operator`, or `byok`). Docker image also defaults to `off`.
  *
- * - local (default / unset): mono-user desktop or local server; keys may live on disk.
- * - operator: server env key only; strict rate limits; no client key persistence (Docker default).
+ * - off (default / unset): AI routes blocked; UI should hide AI.
+ * - local: mono-user desktop or local server; keys may live on disk.
+ * - operator: server env key only; strict rate limits; no client key persistence.
  * - byok: public multi-tenant; client keys only, never written to shared server disk.
- * - off: AI routes blocked; UI should hide AI.
  */
 
 const MODES = new Set(['off', 'operator', 'byok', 'local']);
 
 function resolveAiMode(env = process.env) {
-  const raw = String(env.AI_MODE || 'local').trim().toLowerCase();
+  const raw = String(env.AI_MODE || 'off').trim().toLowerCase();
   if (MODES.has(raw)) return raw;
-  return 'local';
+  return 'off';
 }
 
 function isAiEnabled(mode = resolveAiMode()) {
