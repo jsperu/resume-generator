@@ -1,4 +1,8 @@
-/** Résolution du DMG macOS Fil (API GitHub Releases). */
+/**
+ * Résolution du DMG macOS Fil (API GitHub Releases).
+ * Contrat produit : la landing CTA mène à `/downloads` ; le bouton
+ * primaire y est un lien `.dmg` direct (sinon « bientôt », jamais Releases).
+ */
 
 export const GITHUB_REPO = 'jsperu/resume-generator'
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`
