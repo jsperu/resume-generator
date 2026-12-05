@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.13.0](https://github.com/jsperu/resume-generator/compare/v2.12.1...v2.13.0) (2026-12-05)
+
+### Features
+
+* sécuriser l’IA multi-tenant avec AI_MODE (FIL-14 / W3) ([#50](https://github.com/jsperu/resume-generator/issues/50)) ([ebb5a86](https://github.com/jsperu/resume-generator/commit/ebb5a860fc519cbafc5804f51d7fa6c062ce57ca))
+
 ## [2.12.1](https://github.com/jsperu/resume-generator/compare/v2.12.0...v2.12.1) (2026-12-05)
 
 ### Bug Fixes
