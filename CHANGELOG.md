@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.16.0](https://github.com/jsperu/resume-generator/compare/v2.15.0...v2.16.0) (2026-12-05)
+
+### Features
+
+* pointer le cta télécharger vers le dmg ([#57](https://github.com/jsperu/resume-generator/issues/57)) ([3902fc7](https://github.com/jsperu/resume-generator/commit/3902fc708f3f29218839451b234397f6f1e5ded4)), closes [#51](https://github.com/jsperu/resume-generator/issues/51) [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4)
+
 ## [2.15.0](https://github.com/jsperu/resume-generator/compare/v2.14.0...v2.15.0) (2026-12-05)
 
 ### Features
