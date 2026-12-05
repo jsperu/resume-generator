@@ -1,6 +1,6 @@
 {
   "name": "resume-generator",
-  "version": "2.12.0",
+  "version": "2.12.1",
   "private": true,
   "description": "CV JSON vers PDF ATS, via Chromium (Playwright).",
   "bin": {
