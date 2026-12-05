@@ -3,7 +3,8 @@
 [![Release](https://img.shields.io/github/v/release/jsperu/resume-generator)](https://github.com/jsperu/resume-generator/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ink.svg)](./LICENSE)
 
-**Fil** — *Tire le fil de ta carrière, construit un CV parfait.*
+**Fil** — *Tire le fil de ta carrière, construit un CV parfait.*  
+*ATS ready · IA optimisée · Données locales*
 
 Générateur de CV : un JSON par positionnement, un PDF en une colonne lisible par les ATS. Éditeur web (Vue), CLI, et app desktop macOS (Tauri). Licence [MIT](./LICENSE).
 
