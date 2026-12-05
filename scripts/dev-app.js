@@ -14,7 +14,7 @@ if (!fs.existsSync(path.join(appDir, 'node_modules'))) {
 
 const serverEnv = {
   ...process.env,
-  // Vite + Tauri parlent à 127.0.0.1 ; ne pas hériter d’un HOST=0.0.0.0 Coolify.
+  // Vite + Tauri parlent à 127.0.0.1 ; ne pas hériter d’un HOST=0.0.0.0 (Docker).
   HOST: process.env.RESUME_DEV_HOST || '127.0.0.1',
 };
 
