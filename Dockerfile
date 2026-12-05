@@ -38,7 +38,7 @@ USER pwuser
 
 EXPOSE 8787
 
-# Coolify / reverse-proxy : GET /api/health
+# Health: GET /api/health
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
