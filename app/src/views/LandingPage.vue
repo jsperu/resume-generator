@@ -7,10 +7,8 @@ import LandingHeroCarousel from '@/components/LandingHeroCarousel.vue'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/composables/theme'
 import { useUi } from '@/composables/useUi'
+import { GITHUB_URL } from '@/lib/github-release'
 import { useResumeStore } from '@/stores/resume'
-
-const GITHUB = 'https://github.com/jsperu/resume-generator'
-const RELEASES = `${GITHUB}/releases`
 
 const store = useResumeStore()
 const t = useUi()
@@ -43,8 +41,7 @@ onMounted(() => {
       <FilLockup :height="44" />
       <nav class="hidden items-center gap-6 text-sm text-[var(--fil-graphite)] md:flex dark:text-[var(--fil-lin)]">
         <a class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-landing-bg)]" href="#how">{{ t.landing.navHow }}</a>
-        <a class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-landing-bg)]" :href="GITHUB" target="_blank" rel="noreferrer noopener">{{ t.landing.navGithub }}</a>
-        <a class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-landing-bg)]" :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.navReleases }}</a>
+        <RouterLink class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-landing-bg)]" to="/downloads">{{ t.landing.navDownloads }}</RouterLink>
       </nav>
       <div class="flex items-center gap-1">
         <Button
@@ -68,7 +65,7 @@ onMounted(() => {
     </header>
 
     <main class="relative z-10">
-      <section class="landing-hero mx-auto grid w-full max-w-6xl items-center gap-8 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,0.95fr)] lg:gap-6 lg:pb-24 lg:pt-12">
+      <section class="landing-hero mx-auto grid w-full max-w-6xl items-center gap-8 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,0.95fr)] lg:gap-4 lg:pb-24 lg:pt-12">
         <div class="landing-copy relative max-w-xl lg:py-6">
           <p class="font-mono text-[0.72rem] font-medium tracking-[0.22em] text-[var(--fil-vermillon)] uppercase">
             {{ t.landing.eyebrow }}
@@ -87,7 +84,7 @@ onMounted(() => {
               <RouterLink to="/app">{{ t.landing.openApp }}</RouterLink>
             </Button>
             <Button as-child variant="outline" class="h-12 rounded-full border-[var(--fil-encre)]/20 bg-transparent px-7 text-base dark:border-[var(--fil-landing-bg)]/25">
-              <a :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.download }}</a>
+              <RouterLink data-testid="landing-download" to="/downloads">{{ t.landing.download }}</RouterLink>
             </Button>
           </div>
           <p class="mt-8 font-mono text-[0.68rem] tracking-[0.14em] text-[var(--fil-graphite)] uppercase dark:text-[var(--fil-lin)]">
@@ -124,7 +121,7 @@ onMounted(() => {
               </li>
             </ul>
           </div>
-          <figure class="overflow-hidden rounded-sm shadow-[0_22px_60px_-30px_rgba(28,27,34,0.5)] ring-1 ring-[var(--fil-encre)]/8 dark:ring-white/10">
+          <figure class="overflow-hidden rounded-sm bg-[var(--fil-landing-bg)] shadow-[0_22px_60px_-30px_rgba(28,27,34,0.45)] ring-1 ring-[var(--fil-encre)]/8 dark:ring-white/10">
             <img
               src="/mock-cv-presentation.png"
               width="1200"
@@ -153,10 +150,10 @@ onMounted(() => {
               <RouterLink to="/app">{{ t.landing.openApp }}</RouterLink>
             </Button>
             <Button as-child variant="outline" class="h-11 rounded-full border-[var(--fil-encre)]/20 bg-transparent px-6 dark:border-[var(--fil-landing-bg)]/25">
-              <a :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.viewReleases }}</a>
+              <RouterLink data-testid="landing-download-section" to="/downloads">{{ t.landing.viewDownloads }}</RouterLink>
             </Button>
             <Button as-child variant="link" class="h-11 px-0 text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
-              <a :href="GITHUB" target="_blank" rel="noreferrer noopener">{{ t.landing.navGithub }}</a>
+              <a :href="GITHUB_URL" target="_blank" rel="noreferrer noopener">{{ t.landing.navGithub }}</a>
             </Button>
           </div>
         </div>
@@ -167,8 +164,8 @@ onMounted(() => {
       <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-[var(--fil-graphite)] sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:text-[var(--fil-lin)]">
         <p>{{ t.landing.footer }}</p>
         <div class="flex flex-wrap gap-4">
-          <a class="underline-offset-2 hover:underline" :href="GITHUB" target="_blank" rel="noreferrer noopener">GitHub</a>
-          <a class="underline-offset-2 hover:underline" :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.navReleases }}</a>
+          <RouterLink class="underline-offset-2 hover:underline" to="/downloads">{{ t.landing.navDownloads }}</RouterLink>
+          <a class="underline-offset-2 hover:underline" :href="GITHUB_URL" target="_blank" rel="noreferrer noopener">GitHub</a>
           <RouterLink class="underline-offset-2 hover:underline" to="/app">{{ t.landing.openApp }}</RouterLink>
         </div>
       </div>
@@ -180,11 +177,10 @@ onMounted(() => {
 .landing {
   position: relative;
   font-family: var(--fil-font-text);
-  /* Surface marketing : gris clair, moins crème/beige. */
+  /* Surface marketing : gris clair froid, moins crème/beige. */
   --fil-landing-bg: #F2F2F4;
   --fil-landing-panel: #EBEBEF;
   --fil-landing-line: #DDDDE3;
-  --fil-corail-pale: #FFE1D8;
 }
 
 .landing h1,
@@ -208,10 +204,11 @@ onMounted(() => {
   position: absolute;
   inset: -20% 10% auto -10%;
   height: 55%;
+  /* Glow neutre gris — plus de corail beige. */
   background:
-    radial-gradient(ellipse at 20% 30%, color-mix(in srgb, var(--fil-corail-pale) 40%, transparent), transparent 58%),
-    radial-gradient(ellipse at 80% 10%, color-mix(in srgb, #d8d8de 65%, transparent), transparent 50%);
-  opacity: 0.9;
+    radial-gradient(ellipse at 18% 28%, color-mix(in srgb, #d6d6dc 72%, transparent), transparent 58%),
+    radial-gradient(ellipse at 82% 8%, color-mix(in srgb, #e2e2e8 58%, transparent), transparent 50%);
+  opacity: 0.88;
 }
 
 :global(html.dark) .landing-glow {
