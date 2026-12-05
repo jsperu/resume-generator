@@ -1,19 +1,28 @@
 import { expect, test } from '@playwright/test'
 
-test('la landing Fil expose les CTA app sans liens releases morts', async ({ page }) => {
+test('la landing Fil expose CTA app, releases et un seul point vermillon', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, construit un CV parfait' })).toBeVisible()
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toBeVisible()
+  await expect(heading).toContainText('Remonte le fil de ta carrière, construit un CV parfait')
+  const titleHtml = await heading.innerHTML()
+  expect(titleHtml.replace(/<[^>]+>/g, '')).not.toMatch(/\.\./)
+  expect(titleHtml).toMatch(/landing-title-dot[^>]*>\.</)
+
   await expect(page.getByText('ATS ready · IA optimisée · Données locales')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Maquette Fil : éditeur et aperçu de CV' })).toBeVisible()
-  await expect(page.getByText('Desktop bientôt').first()).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Releases' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Téléchargements' })).toHaveCount(0)
-  await expect(page.locator('a[href*="github.com"][href*="/releases"]')).toHaveCount(0)
+
+  const releases = page.getByRole('link', { name: 'Téléchargements' })
+  await expect(releases).toHaveAttribute('href', 'https://github.com/jsperu/resume-generator/releases')
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Releases' })).toHaveAttribute(
+    'href',
+    'https://github.com/jsperu/resume-generator/releases',
+  )
 
   await page.getByRole('link', { name: 'Ouvrir l’app' }).first().click()
   await expect(page).toHaveURL(/\/app/)
   await page.getByRole('button', { name: 'Accueil', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, construit un CV parfait' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Remonte le fil de ta carrière, construit un CV parfait')
 })

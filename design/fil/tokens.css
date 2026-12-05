@@ -9,6 +9,10 @@
   --fil-lin: #E4DACA;        /* filets, cartes, séparateurs */
   --fil-corail-pale: #FFE1D8;/* surlignage, états, sélection */
   --fil-nuit: #2A2933;       /* surfaces en mode sombre */
+  /* Landing marketing — gris clair (moins crème) */
+  --fil-landing-bg: #F2F2F4;
+  --fil-landing-panel: #EBEBEF;
+  --fil-landing-line: #DDDDE3;
 
   --fil-font-display: "Fraunces", Georgia, serif;     /* titres, nom du candidat */
   --fil-font-text: "Instrument Sans", system-ui, sans-serif; /* texte, interface */
