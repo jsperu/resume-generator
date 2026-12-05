@@ -18,7 +18,7 @@ data
 .DS_Store
 .vscode
 .idea
-CHANGELOG.md
+# CHANGELOG.md must stay in build context: ChangelogPage.vue imports it via ?raw
 **/*.test.js
 **/*.spec.ts
 app/e2e
