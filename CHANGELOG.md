@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.14.0](https://github.com/jsperu/resume-generator/compare/v2.13.0...v2.14.0) (2026-12-05)
+
+### Features
+
+* landing marketing Fil (FIL-15) ([#51](https://github.com/jsperu/resume-generator/issues/51)) ([5c650a3](https://github.com/jsperu/resume-generator/commit/5c650a3dd1ff1766042b9782eed27f6d4cbb0dfe)), closes [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4) [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4) [#57](https://github.com/jsperu/resume-generator/issues/57) [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4) [#fbf8f4](https://github.com/jsperu/resume-generator/issues/fbf8f4) [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4)
+
 ## [2.13.0](https://github.com/jsperu/resume-generator/compare/v2.12.1...v2.13.0) (2026-12-05)
 
 ### Features
