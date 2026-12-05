@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import { Moon, Sun } from '@lucide/vue'
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import FilLockup from '@/components/FilLockup.vue'
 import LandingHeroCarousel from '@/components/LandingHeroCarousel.vue'
+import SiteHeader from '@/components/SiteHeader.vue'
 import { Button } from '@/components/ui/button'
-import { useTheme } from '@/composables/theme'
 import { useUi } from '@/composables/useUi'
 import { GITHUB_URL } from '@/lib/github-release'
 import { useResumeStore } from '@/stores/resume'
 
 const store = useResumeStore()
 const t = useUi()
-const { theme, toggleTheme } = useTheme()
 
 /** Slogan sans point noir — le point vermillon est rendu à part. */
 const heroTitle = computed(() => t.value.landing.title.replace(/\.+$/u, ''))
@@ -37,32 +34,9 @@ onMounted(() => {
       <div class="landing-grain" />
     </div>
 
-    <header class="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-      <FilLockup :height="44" />
-      <nav class="hidden items-center gap-6 text-sm text-[var(--fil-graphite)] md:flex dark:text-[var(--fil-lin)]">
-        <a class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-landing-bg)]" href="#how">{{ t.landing.navHow }}</a>
-        <RouterLink class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-landing-bg)]" to="/downloads">{{ t.landing.navDownloads }}</RouterLink>
-      </nav>
-      <div class="flex items-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          class="min-w-11 font-mono text-xs tracking-wide"
-          :aria-label="t.uiLanguage"
-          @click="store.setUiLang(store.uiLang === 'fr' ? 'en' : 'fr')"
-        >
-          {{ store.uiLang === 'fr' ? 'FR' : 'EN' }}
-        </Button>
-        <Button type="button" variant="ghost" size="icon" :aria-label="theme === 'dark' ? t.themeToLight : t.themeToDark" @click="toggleTheme">
-          <Sun v-if="theme === 'dark'" />
-          <Moon v-else />
-        </Button>
-        <Button as-child class="ml-1 hidden h-10 rounded-full px-5 sm:inline-flex">
-          <RouterLink to="/app">{{ t.landing.navStart }}</RouterLink>
-        </Button>
-      </div>
-    </header>
+    <div class="relative z-10">
+      <SiteHeader active="landing" />
+    </div>
 
     <main class="relative z-10">
       <section class="landing-hero mx-auto grid w-full max-w-6xl items-center gap-8 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,0.95fr)] lg:gap-4 lg:pb-24 lg:pt-12">
@@ -165,6 +139,8 @@ onMounted(() => {
         <p>{{ t.landing.footer }}</p>
         <div class="flex flex-wrap gap-4">
           <RouterLink class="underline-offset-2 hover:underline" to="/downloads">{{ t.landing.navDownloads }}</RouterLink>
+          <RouterLink class="underline-offset-2 hover:underline" to="/docs">{{ t.site.navDocs }}</RouterLink>
+          <RouterLink class="underline-offset-2 hover:underline" to="/changelog">{{ t.site.navChangelog }}</RouterLink>
           <a class="underline-offset-2 hover:underline" :href="GITHUB_URL" target="_blank" rel="noreferrer noopener">GitHub</a>
           <RouterLink class="underline-offset-2 hover:underline" to="/app">{{ t.landing.openApp }}</RouterLink>
         </div>
