@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.11.0](https://github.com/jsperu/resume-generator/compare/v2.10.0...v2.11.0) (2026-12-05)
+
+### Features
+
+* hardening serveur public (HOST, headers, PDF, health) ([#46](https://github.com/jsperu/resume-generator/issues/46)) ([3cac3c9](https://github.com/jsperu/resume-generator/commit/3cac3c9956e83f90ceaa09bf1b1d2e8440cbdd93))
+
 ## [2.10.0](https://github.com/jsperu/resume-generator/compare/v2.9.0...v2.10.0) (2026-11-22)
 
 ### Features
