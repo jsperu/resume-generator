@@ -173,9 +173,11 @@ test('HTML et Markdown refusent un JSON invalide', () => {
 
 test('HOST et PORT se résolvent pour prod, sidecar et override', () => {
   assert.equal(resolveListenHost({}), '127.0.0.1');
-  assert.equal(resolveListenHost({ NODE_ENV: 'production' }), '0.0.0.0');
+  // production seule ne change pas le bind — HOST explicite requis (Docker/Coolify)
+  assert.equal(resolveListenHost({ NODE_ENV: 'production' }), '127.0.0.1');
   assert.equal(resolveListenHost({ HOST: '127.0.0.1', NODE_ENV: 'production' }), '127.0.0.1');
   assert.equal(resolveListenHost({ HOST: '0.0.0.0' }), '0.0.0.0');
+  assert.equal(resolveListenHost({ HOST: '0.0.0.0', NODE_ENV: 'production' }), '0.0.0.0');
   assert.equal(resolveListenPort({}), 8787);
   assert.equal(resolveListenPort({ PORT: '3000' }), 3000);
   assert.equal(pdfConcurrencyLimit({}), 2);

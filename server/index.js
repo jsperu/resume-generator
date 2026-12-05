@@ -47,8 +47,10 @@ function pdfConcurrencyLimit(env = process.env) {
 function resolveListenHost(env = process.env) {
   const configured = env.HOST != null ? String(env.HOST).trim() : '';
   if (configured) return configured;
-  // Prod / Coolify : toutes les interfaces. Dev et sidecar Tauri restent en loopback par défaut.
-  if (env.NODE_ENV === 'production') return '0.0.0.0';
+  // Défaut loopback : Tauri sidecar, npm run app, usage local.
+  // Coolify / Docker doivent fixer HOST=0.0.0.0 explicitement (voir Dockerfile).
+  // Ne pas déduire 0.0.0.0 de NODE_ENV=production : ça casse le desktop macOS
+  // (pare-feu / permissions réseau sur un bind toutes interfaces).
   return '127.0.0.1';
 }
 
