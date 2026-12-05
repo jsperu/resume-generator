@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { Moon, Sun } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import FilLockup from '@/components/FilLockup.vue'
+import SiteHeader from '@/components/SiteHeader.vue'
 import { Button } from '@/components/ui/button'
-import { useTheme } from '@/composables/theme'
 import { useUi } from '@/composables/useUi'
 import { GITHUB_URL, resolveLatestDmgUrl } from '@/lib/github-release'
 import { useResumeStore } from '@/stores/resume'
 
 const store = useResumeStore()
 const t = useUi()
-const { theme, toggleTheme } = useTheme()
 
 const loading = ref(true)
 const hasDmg = ref(false)
@@ -49,34 +46,9 @@ onMounted(() => {
       <div class="downloads-grain" />
     </div>
 
-    <header class="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-      <RouterLink to="/" class="rounded-sm focus-visible:ring-2 focus-visible:ring-ring">
-        <FilLockup :height="44" />
-      </RouterLink>
-      <nav class="hidden items-center gap-6 text-sm text-[var(--fil-graphite)] md:flex dark:text-[var(--fil-lin)]">
-        <RouterLink class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-landing-bg)]" to="/">{{ t.landing.navHow }}</RouterLink>
-        <span class="text-[var(--fil-encre)] dark:text-[var(--fil-landing-bg)]">{{ t.landing.navDownloads }}</span>
-      </nav>
-      <div class="flex items-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          class="min-w-11 font-mono text-xs tracking-wide"
-          :aria-label="t.uiLanguage"
-          @click="store.setUiLang(store.uiLang === 'fr' ? 'en' : 'fr')"
-        >
-          {{ store.uiLang === 'fr' ? 'FR' : 'EN' }}
-        </Button>
-        <Button type="button" variant="ghost" size="icon" :aria-label="theme === 'dark' ? t.themeToLight : t.themeToDark" @click="toggleTheme">
-          <Sun v-if="theme === 'dark'" />
-          <Moon v-else />
-        </Button>
-        <Button as-child class="ml-1 hidden h-10 rounded-full px-5 sm:inline-flex">
-          <RouterLink to="/app">{{ t.landing.navStart }}</RouterLink>
-        </Button>
-      </div>
-    </header>
+    <div class="relative z-10">
+      <SiteHeader active="downloads" />
+    </div>
 
     <main class="relative z-10 mx-auto w-full max-w-3xl px-5 pb-20 pt-12 sm:px-8 sm:pt-16">
       <p class="font-mono text-[0.72rem] font-medium tracking-[0.22em] text-[var(--fil-vermillon)] uppercase">
