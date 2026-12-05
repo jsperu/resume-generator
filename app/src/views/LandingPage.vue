@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Moon, Sun } from '@lucide/vue'
-import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import FilLockup from '@/components/FilLockup.vue'
 import LandingHeroCarousel from '@/components/LandingHeroCarousel.vue'
@@ -23,15 +23,10 @@ watch(() => store.uiLang, (lang) => {
 }, { immediate: true })
 
 onMounted(() => {
-  document.documentElement.classList.add('fil-marketing')
   if (localStorage.getItem('resume-generator.theme') === 'dark') {
     document.documentElement.classList.add('dark')
   }
   store.ensureLoaded()
-})
-
-onUnmounted(() => {
-  document.documentElement.classList.remove('fil-marketing')
 })
 </script>
 
@@ -179,26 +174,9 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Neutralise le fond crème global (#fbf8f4) sur les pages marketing. */
-:global(html.fil-marketing),
-:global(html.fil-marketing body) {
-  background: #F2F2F4;
-  --background: #F2F2F4;
-  --card: #F2F2F4;
-  --popover: #F2F2F4;
-  --secondary: #EBEBEF;
-  --muted: #EBEBEF;
-  --border: #DDDDE3;
-  --input: #DDDDE3;
-}
-
 .landing {
   position: relative;
   font-family: var(--fil-font-text);
-  /* Surface marketing : gris clair froid, moins crème/beige. */
-  --fil-landing-bg: #F2F2F4;
-  --fil-landing-panel: #EBEBEF;
-  --fil-landing-line: #DDDDE3;
 }
 
 .landing h1,

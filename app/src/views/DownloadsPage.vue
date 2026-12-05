@@ -1,17 +1,12 @@
 <script setup lang="ts">
 import { Moon, Sun } from '@lucide/vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import FilLockup from '@/components/FilLockup.vue'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/composables/theme'
 import { useUi } from '@/composables/useUi'
-import {
-  GITHUB_URL,
-  LATEST_RELEASE_URL,
-  RELEASES_URL,
-  resolveLatestDmgUrl,
-} from '@/lib/github-release'
+import { GITHUB_URL, resolveLatestDmgUrl } from '@/lib/github-release'
 import { useResumeStore } from '@/stores/resume'
 
 const store = useResumeStore()
@@ -21,11 +16,12 @@ const { theme, toggleTheme } = useTheme()
 const loading = ref(true)
 const hasDmg = ref(false)
 const releaseTag = ref<string | null>(null)
-const dmgHref = ref(LATEST_RELEASE_URL)
+const dmgHref = ref<string | null>(null)
 
-const ctaLabel = computed(() =>
-  hasDmg.value ? t.value.downloads.dmgCta : t.value.downloads.fallbackCta,
-)
+const ctaLabel = computed(() => {
+  if (loading.value) return t.value.downloads.resolving
+  return hasDmg.value ? t.value.downloads.dmgCta : t.value.downloads.soonCta
+})
 
 watch(() => store.uiLang, (lang) => {
   document.documentElement.lang = lang
@@ -33,7 +29,6 @@ watch(() => store.uiLang, (lang) => {
 }, { immediate: true })
 
 onMounted(() => {
-  document.documentElement.classList.add('fil-marketing')
   if (localStorage.getItem('resume-generator.theme') === 'dark') {
     document.documentElement.classList.add('dark')
   }
@@ -44,10 +39,6 @@ onMounted(() => {
     releaseTag.value = result.tag
     loading.value = false
   })
-})
-
-onUnmounted(() => {
-  document.documentElement.classList.remove('fil-marketing')
 })
 </script>
 
@@ -99,15 +90,30 @@ onUnmounted(() => {
       </p>
 
       <div class="mt-10 flex flex-wrap items-center gap-3">
-        <Button as-child class="h-12 rounded-full px-7 text-base" :disabled="loading">
+        <!-- Direct .dmg only — never link to GitHub Releases. -->
+        <Button
+          v-if="hasDmg && dmgHref"
+          as-child
+          class="h-12 rounded-full px-7 text-base"
+        >
           <a
             data-testid="downloads-dmg"
             :href="dmgHref"
             target="_blank"
             rel="noreferrer noopener"
           >
-            {{ loading ? t.downloads.resolving : ctaLabel }}
+            {{ ctaLabel }}
           </a>
+        </Button>
+        <Button
+          v-else
+          type="button"
+          class="h-12 rounded-full px-7 text-base"
+          disabled
+          data-testid="downloads-dmg"
+          :aria-disabled="true"
+        >
+          {{ ctaLabel }}
         </Button>
         <Button as-child variant="outline" class="h-12 rounded-full border-[var(--fil-encre)]/20 bg-transparent px-7 text-base dark:border-[var(--fil-landing-bg)]/25">
           <RouterLink to="/app">{{ t.landing.openApp }}</RouterLink>
@@ -116,6 +122,9 @@ onUnmounted(() => {
 
       <p v-if="hasDmg && releaseTag" class="mt-4 font-mono text-[0.72rem] tracking-[0.12em] text-[var(--fil-graphite)] uppercase dark:text-[var(--fil-lin)]">
         {{ t.downloads.tagLabel }} {{ releaseTag }}
+      </p>
+      <p v-else-if="!loading" class="mt-4 max-w-md text-sm leading-relaxed text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
+        {{ t.downloads.soonHint }}
       </p>
 
       <section class="mt-14 border-t border-[var(--fil-landing-line)] pt-10 dark:border-[var(--fil-nuit)]">
@@ -140,9 +149,6 @@ onUnmounted(() => {
           <Button as-child variant="link" class="h-11 px-0 text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
             <a :href="GITHUB_URL" target="_blank" rel="noreferrer noopener">{{ t.landing.navGithub }}</a>
           </Button>
-          <Button as-child variant="link" class="h-11 px-0 text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
-            <a :href="RELEASES_URL" target="_blank" rel="noreferrer noopener">{{ t.landing.navReleases }}</a>
-          </Button>
         </div>
       </section>
     </main>
@@ -160,24 +166,9 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-:global(html.fil-marketing),
-:global(html.fil-marketing body) {
-  background: #F2F2F4;
-  --background: #F2F2F4;
-  --card: #F2F2F4;
-  --popover: #F2F2F4;
-  --secondary: #EBEBEF;
-  --muted: #EBEBEF;
-  --border: #DDDDE3;
-  --input: #DDDDE3;
-}
-
 .downloads {
   position: relative;
   font-family: var(--fil-font-text);
-  --fil-landing-bg: #F2F2F4;
-  --fil-landing-panel: #EBEBEF;
-  --fil-landing-line: #DDDDE3;
 }
 
 .downloads h1,

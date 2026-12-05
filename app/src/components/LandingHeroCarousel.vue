@@ -68,7 +68,7 @@ onUnmounted(() => {
 
 <template>
   <div
-    class="landing-carousel relative overflow-hidden rounded-sm bg-[#F2F2F4] shadow-[0_28px_80px_-36px_rgba(28,27,34,0.45)] ring-1 ring-[var(--fil-encre)]/8 dark:bg-[var(--fil-nuit)] dark:ring-white/10"
+    class="landing-carousel relative overflow-hidden rounded-sm bg-[var(--fil-papier)] shadow-[0_28px_80px_-36px_rgba(28,27,34,0.45)] ring-1 ring-[var(--fil-encre)]/8 dark:bg-[var(--fil-nuit)] dark:ring-white/10"
     @mouseenter="paused = true"
     @mouseleave="paused = false"
     @focusin="paused = true"

@@ -25,7 +25,17 @@ test('la landing Fil expose CTA app, téléchargements et un seul point vermillo
   await download.click()
   await expect(page).toHaveURL(/\/downloads/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Télécharger Fil pour macOS')
-  await expect(page.getByTestId('downloads-dmg')).toBeVisible()
+  const dmgCta = page.getByTestId('downloads-dmg')
+  await expect(dmgCta).toBeVisible()
+  // Direct .dmg when published; otherwise disabled « bientôt » — never Releases.
+  const href = await dmgCta.getAttribute('href')
+  if (href) {
+    expect(href).toMatch(/\.dmg(\?|$)/i)
+  } else {
+    await expect(dmgCta).toBeDisabled()
+    await expect(dmgCta).toContainText(/bientôt/i)
+  }
+  await expect(page.getByRole('link', { name: /releases/i })).toHaveCount(0)
 
   await page.goto('/')
   await page.getByRole('link', { name: 'Ouvrir l’app' }).first().click()

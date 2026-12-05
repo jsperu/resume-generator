@@ -1,18 +1,18 @@
 /* Fil — design tokens. Source de vérité des couleurs, typos et rayons. */
 :root {
-  /* Charte */
+  /* Charte — palette froide unifiée (app + landing). */
   --fil-encre: #1C1B22;
-  --fil-papier: #F5F0E6;
+  --fil-papier: #F2F2F4;   /* surface claire globale (plus de crème beige) */
   --fil-vermillon: #FF4F2E; /* un seul point par page, jamais deux */
   /* Tons d'appui */
   --fil-graphite: #6B6773;   /* texte secondaire, métadonnées */
-  --fil-lin: #E4DACA;        /* filets, cartes, séparateurs */
+  --fil-lin: #DDDDE3;        /* filets, cartes, séparateurs */
   --fil-corail-pale: #FFE1D8;/* surlignage, états, sélection */
   --fil-nuit: #2A2933;       /* surfaces en mode sombre */
-  /* Landing marketing — gris clair (moins crème) */
-  --fil-landing-bg: #F2F2F4;
+  /* Alias surfaces marketing (= même palette) */
+  --fil-landing-bg: var(--fil-papier);
   --fil-landing-panel: #EBEBEF;
-  --fil-landing-line: #DDDDE3;
+  --fil-landing-line: var(--fil-lin);
 
   --fil-font-display: "Fraunces", Georgia, serif;     /* titres, nom du candidat */
   --fil-font-text: "Instrument Sans", system-ui, sans-serif; /* texte, interface */
