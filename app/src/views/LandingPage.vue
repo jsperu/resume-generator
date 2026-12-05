@@ -94,7 +94,7 @@ onMounted(() => {
         <div class="landing-visual relative">
           <div class="landing-visual-frame overflow-hidden rounded-sm shadow-[0_28px_80px_-36px_rgba(28,27,34,0.55)] ring-1 ring-[var(--fil-encre)]/8 dark:ring-[var(--fil-papier)]/10">
             <img
-              src="/mock-landing.png"
+              src="/mock-editor.png"
               width="1440"
               height="900"
               class="landing-hero-img block h-auto w-full"

@@ -26,7 +26,7 @@ export const messages = {
       navGithub: 'GitHub',
       navReleases: 'Releases',
       navStart: 'Commencer',
-      visualAlt: 'Maquette Fil : hero et aperçu de CV',
+      visualAlt: 'Maquette Fil : éditeur et aperçu de CV',
       howTitle: 'Du fil embrouillé au CV net',
       howBody: 'Importe ton parcours, structure-le dans l’éditeur, exporte un PDF une colonne lisible par les ATS. Les données restent dans ton navigateur.',
       steps: [
@@ -364,7 +364,7 @@ export const messages = {
       navGithub: 'GitHub',
       navReleases: 'Releases',
       navStart: 'Get started',
-      visualAlt: 'Fil mockup: hero and CV preview',
+      visualAlt: 'Fil mockup: editor and CV preview',
       howTitle: 'From a tangled thread to a clean CV',
       howBody: 'Import your story, structure it in the editor, export a one-column ATS-friendly PDF. Data stays in your browser.',
       steps: [
