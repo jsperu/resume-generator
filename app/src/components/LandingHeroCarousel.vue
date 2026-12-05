@@ -5,6 +5,7 @@ import { useUi } from '@/composables/useUi'
 const SLIDE_MS = 4500
 
 const t = useUi()
+/** Product slides only — editor, CV preview, theme variants (no logo trials). */
 const slides = [
   { src: '/mock-editor.png', altKey: 'editor' as const },
   { src: '/mock-cv-presentation.png', altKey: 'cv' as const },

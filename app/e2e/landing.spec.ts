@@ -6,7 +6,7 @@ test('la landing Fil expose CTA app, releases et un seul point vermillon', async
 
   const heading = page.getByRole('heading', { level: 1 })
   await expect(heading).toBeVisible()
-  await expect(heading).toContainText('Remonte le fil de ta carrière, construit un CV parfait')
+  await expect(heading).toContainText('Remonte le fil de ta carrière, crée le CV parfait')
   const titleHtml = await heading.innerHTML()
   expect(titleHtml.replace(/<[^>]+>/g, '')).not.toMatch(/\.\./)
   expect(titleHtml).toMatch(/landing-title-dot[^>]*>\.</)
@@ -24,5 +24,5 @@ test('la landing Fil expose CTA app, releases et un seul point vermillon', async
   await page.getByRole('link', { name: 'Ouvrir l’app' }).first().click()
   await expect(page).toHaveURL(/\/app/)
   await page.getByRole('button', { name: 'Accueil', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Remonte le fil de ta carrière, construit un CV parfait')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Remonte le fil de ta carrière, crée le CV parfait')
 })

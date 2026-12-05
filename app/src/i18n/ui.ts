@@ -1,11 +1,11 @@
 export const messages = {
   fr: {
     appTitle: 'Éditeur de CV',
-    brandLine: 'Remonte le fil de ta carrière, construit un CV parfait.',
+    brandLine: 'Remonte le fil de ta carrière, crée le CV parfait.',
     hero: {
       eyebrow: 'Générateur de CV',
       titleLead: 'Remonte le fil de ta carrière,',
-      titleTail: 'construit un CV parfait',
+      titleTail: 'crée le CV parfait',
       body: 'Raconte ton parcours en vrac : postes, projets, dates approximatives, tout. Fil le démêle, le structure et en tire un CV net, prêt à exporter.',
       createCta: 'Créer mon CV',
       exampleCta: 'Voir un exemple',
@@ -14,9 +14,9 @@ export const messages = {
       formSlide: 'Formulaire',
     },
     landing: {
-      pageTitle: 'Remonte le fil de ta carrière, construit un CV parfait.',
+      pageTitle: 'Remonte le fil de ta carrière, crée le CV parfait.',
       eyebrow: 'Générateur de CV',
-      title: 'Remonte le fil de ta carrière, construit un CV parfait',
+      title: 'Remonte le fil de ta carrière, crée le CV parfait',
       subtitle: 'ATS ready · IA optimisée · Données locales',
       body: 'Raconte ton parcours en vrac : postes, projets, dates approximatives, tout. Fil le démêle, le structure et en tire un CV net, adapté à chaque offre.',
       openApp: 'Ouvrir l’app',
@@ -342,11 +342,11 @@ export const messages = {
   },
   en: {
     appTitle: 'CV editor',
-    brandLine: 'Rewind the thread of your career; build a perfect résumé.',
+    brandLine: 'Rewind the thread of your career; create the perfect résumé.',
     hero: {
       eyebrow: 'CV generator',
       titleLead: 'Rewind the thread of your career;',
-      titleTail: 'build a perfect résumé',
+      titleTail: 'create the perfect résumé',
       body: 'Tell your story in any order: roles, projects, rough dates, all of it. Fil untangles it, structures it and draws out a clean CV, ready to export.',
       createCta: 'Create my CV',
       exampleCta: 'See an example',
@@ -355,9 +355,9 @@ export const messages = {
       formSlide: 'Form',
     },
     landing: {
-      pageTitle: 'Rewind the thread of your career; build a perfect résumé.',
+      pageTitle: 'Rewind the thread of your career; create the perfect résumé.',
       eyebrow: 'CV generator',
-      title: 'Rewind the thread of your career; build a perfect résumé',
+      title: 'Rewind the thread of your career; create the perfect résumé',
       subtitle: 'ATS-ready · AI-optimized · Local data',
       body: 'Tell your story in any order: roles, projects, rough dates, all of it. Fil untangles it, structures it and draws out a clean CV for each role.',
       openApp: 'Open the app',

@@ -1,6 +1,6 @@
 # Fil — fiche d'intégration
 
-Nouvelle identité de resume-generator (nom de travail : **Fil**). Accroche : « Remonte le fil de ta carrière, construit un CV parfait. »
+Nouvelle identité de resume-generator (nom de travail : **Fil**). Accroche : « Remonte le fil de ta carrière, crée le CV parfait. »
 Voir `mockups/brand-sheet.png` (charte), `mockups/mock-editor.png` (éditeur/CV pour le hero), `mockups/mock-cv-presentation.png`.
 
 ## Contenu
