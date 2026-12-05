@@ -59,3 +59,14 @@ resume-generator --data examples/cv.example.json --lang fr --out output/cv-fr.pd
 ```
 
 `npm run build --` lance la même commande sans installation globale.
+
+## IA (`AI_MODE`)
+
+| `AI_MODE` | Usage | Clés |
+|---|---|---|
+| `local` (défaut si absent) | Desktop / machine perso | Fichier `~/.resume-generator/ai.json` ou `.env` |
+| `byok` | Déploiement public (Coolify) | Navigateur seulement ; jamais écrites sur le disque serveur |
+| `operator` | Clé opérateur plafonnée | Env serveur uniquement ; rate-limit sur `/api/improve` |
+| `off` | Sans IA | Routes improve/test/PUT → 404 ; UI masquée |
+
+Coolify / Docker : voir [docs/docker.md](./docs/docker.md) et `.env.example`.

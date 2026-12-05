@@ -123,6 +123,9 @@ async function improveSection({
   lang,
   instruction,
   identity,
+  provider,
+  apiKey,
+  model,
   env = process.env,
   fetchImpl = global.fetch,
 }) {
@@ -133,7 +136,13 @@ async function improveSection({
     return { ok: false, code: 'bad-request', error: 'Section vide.' };
   }
 
-  const config = resolveConfig(env);
+  const { isAiEnabled, resolveAiMode } = require('./mode');
+  const mode = resolveAiMode(env);
+  if (!isAiEnabled(mode)) {
+    return { ok: false, code: 'ai-disabled', error: 'IA désactivée.' };
+  }
+
+  const config = resolveConfig(env, { provider, apiKey, model });
   if (!config.ok) return config;
 
   const masked = forbidsPersonalData(config.provider, config.model);
@@ -159,7 +168,8 @@ async function improveSection({
       const restored = redacted ? redacted.restore(parsed) : parsed;
       const checked = checkProposal(section, data, restored);
       if (checked.ok) {
-        if (env === process.env) incrementUsage(env);
+        const { allowsDiskSettings } = require('./mode');
+        if (env === process.env && allowsDiskSettings(mode)) incrementUsage(env);
         return { ok: true, analysis: checked.analysis, proposal: checked.proposal, redacted: masked };
       }
       lastError = checked.error;

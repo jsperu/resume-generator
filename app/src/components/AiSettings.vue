@@ -35,6 +35,9 @@ const busy = ref<'test' | 'save' | 'forget' | ''>('')
 const testMessage = ref('')
 const testOk = ref<boolean | null>(null)
 const hydrating = ref(false)
+const mode = ref<'off' | 'operator' | 'byok' | 'local'>('local')
+const canPersist = ref(true)
+const operatorLocked = computed(() => mode.value === 'operator')
 
 const current = computed(() => presets.value.find((item) => item.id === provider.value))
 const needsKey = computed(() => current.value ? current.value.needsKey : provider.value !== 'ollama')
@@ -79,6 +82,8 @@ function showProvider(id: string) {
 
 function applyStatus(status: Awaited<ReturnType<typeof fetchAiStatus>>, keepProvider = false) {
   hydrating.value = true
+  mode.value = status.mode
+  canPersist.value = status.canPersist || status.mode === 'byok'
   presets.value = status.presets
   savedByProvider.value = status.saved
   activeProvider.value = status.source === 'default' ? '' : status.provider
@@ -88,7 +93,13 @@ function applyStatus(status: Awaited<ReturnType<typeof fetchAiStatus>>, keepProv
   provider.value = nextProvider
   usageToday.value = status.usageToday
   quota.value = status.quota
-  showProvider(nextProvider)
+  if (status.mode === 'operator') {
+    model.value = status.model
+    keyConfigured.value = status.keyConfigured
+    keyHint.value = status.keyHint
+  } else {
+    showProvider(nextProvider)
+  }
   hydrating.value = false
 }
 
@@ -181,30 +192,34 @@ async function onForget() {
   <form class="stack" @submit.prevent="onSave">
     <p v-if="loading" class="empty">{{ t.loading }}</p>
     <template v-else>
+      <p v-if="operatorLocked" class="hint">{{ t.aiOperatorMode }}</p>
+      <p v-else-if="mode === 'byok'" class="hint">{{ t.aiByokMode }}</p>
+
       <div class="field">
         <Label for="ai-provider">{{ t.aiProvider }}</Label>
         <select
           id="ai-provider"
           v-model="provider"
           class="border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+          :disabled="operatorLocked"
         >
           <option v-for="item in presets" :key="item.id" :value="item.id">
             {{ providerLabel(item.id) }}
           </option>
         </select>
         <p v-if="switching" class="hint">{{ t.aiSwitchProvider }}</p>
-        <p v-if="help" class="hint">{{ help }}</p>
-        <p v-if="current?.keyUrl && needsKey" class="hint">
+        <p v-if="help && !operatorLocked" class="hint">{{ help }}</p>
+        <p v-if="current?.keyUrl && needsKey && !operatorLocked" class="hint">
           <a :href="current.keyUrl" target="_blank" rel="noreferrer">{{ t.aiCreateKey }}</a>
         </p>
       </div>
 
       <div class="field">
         <Label for="ai-model">{{ t.aiModel }}</Label>
-        <Input id="ai-model" v-model="model" spellcheck="false" autocomplete="off" />
+        <Input id="ai-model" v-model="model" spellcheck="false" autocomplete="off" :disabled="operatorLocked" />
       </div>
 
-      <div v-if="needsKey" class="field">
+      <div v-if="needsKey && !operatorLocked" class="field">
         <Label for="ai-key">{{ t.aiKey }}</Label>
         <p v-if="keyConfigured && keyHint" class="hint">{{ t.aiKeyStored }} ••••{{ keyHint }}</p>
         <div class="flex gap-2">
@@ -221,7 +236,7 @@ async function onForget() {
             {{ t.aiClearField }}
           </Button>
         </div>
-        <p class="hint">{{ keyConfigured ? t.aiKeyReplaceHelp : t.aiMissingKeyHelp }}</p>
+        <p class="hint">{{ keyConfigured ? t.aiKeyReplaceHelp : (mode === 'byok' ? t.aiByokMode : t.aiMissingKeyHelp) }}</p>
       </div>
 
       <p v-if="masks" class="hint">{{ t.aiRedactNote }}</p>
@@ -231,13 +246,13 @@ async function onForget() {
       <p v-if="testMessage" :role="testOk ? 'status' : 'alert'" class="hint">{{ testMessage }}</p>
 
       <div class="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" :disabled="!!busy || !canSubmit" @click="onTest">
+        <Button type="button" variant="outline" :disabled="!!busy || (!operatorLocked && !canSubmit)" @click="onTest">
           {{ busy === 'test' ? t.aiTesting : t.aiTest }}
         </Button>
-        <Button type="submit" :disabled="!!busy || !canSubmit">
+        <Button v-if="canPersist && !operatorLocked" type="submit" :disabled="!!busy || !canSubmit">
           {{ t.aiSave }}
         </Button>
-        <Button v-if="keyConfigured || apiKey" type="button" variant="outline" :disabled="!!busy" @click="onForget">
+        <Button v-if="canPersist && !operatorLocked && (keyConfigured || apiKey)" type="button" variant="outline" :disabled="!!busy" @click="onForget">
           {{ t.aiForget }}
         </Button>
       </div>

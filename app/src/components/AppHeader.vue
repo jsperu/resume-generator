@@ -27,6 +27,7 @@ import {
 import { inject, nextTick, onMounted, ref, watch } from 'vue'
 import { fetchRuntimeInfo } from '@/platform/tauri-runtime'
 import { ApiError, requestDocument, requestPdf, validateResume } from '@/api/client'
+import { useAiAvailability } from '@/composables/aiAvailability'
 import AiSettings from '@/components/AiSettings.vue'
 import FilLockup from '@/components/FilLockup.vue'
 import ImportDialog from '@/components/ImportDialog.vue'
@@ -69,6 +70,7 @@ const { show } = useBanner()
 const { desktop, navOpen, toggleNav } = useShell()
 const { showWelcome } = useScreen()
 const { theme, applyTheme } = useTheme()
+const { enabled: aiEnabled, refresh: refreshAi } = useAiAvailability()
 const printPreview = inject<() => boolean>('printPreview', () => false)
 
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -83,6 +85,7 @@ const aiOpen = ref(false)
 const desktopRuntime = ref<string | null>(null)
 
 onMounted(async () => {
+  void refreshAi()
   const info = await fetchRuntimeInfo()
   if (!info) return
   desktopRuntime.value = info.sidecar
@@ -351,7 +354,7 @@ function onImportPdfSoon() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Button type="button" variant="outline" size="icon" :aria-label="t.aiSettings" @click="aiOpen = true">
+      <Button v-if="aiEnabled" type="button" variant="outline" size="icon" :aria-label="t.aiSettings" @click="aiOpen = true">
         <Sparkles />
       </Button>
 
@@ -435,7 +438,7 @@ function onImportPdfSoon() {
 
     <ImportDialog v-model:open="importOpen" :repairs="importRepairs" @confirm="confirmImport" @cancel="cancelImport" />
 
-    <Dialog v-model:open="aiOpen">
+    <Dialog v-if="aiEnabled" v-model:open="aiOpen">
       <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{{ t.aiSettings }}</DialogTitle>

@@ -221,11 +221,18 @@ async function handle(req, res, options = {}) {
   }
 
   if (req.method === 'PUT' && url.pathname === '/api/ai') {
+    const { isAiEnabled, resolveAiMode } = require('./ai/mode');
+    const mode = resolveAiMode();
+    if (!isAiEnabled(mode)) {
+      sendJson(res, 404, { error: 'IA désactivée.', code: 'ai-disabled', mode });
+      return;
+    }
     const body = await readBody(req);
     const { saveUserSettings } = require('./ai/settings');
     const saved = saveUserSettings(body);
     if (!saved.ok) {
-      sendJson(res, 400, { error: saved.error, code: saved.code });
+      const status = saved.code === 'persist-disabled' ? 403 : 400;
+      sendJson(res, status, { error: saved.error, code: saved.code, mode });
       return;
     }
     const { describeAi } = require('./ai/status');
@@ -234,11 +241,18 @@ async function handle(req, res, options = {}) {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
+    const { isAiEnabled, resolveAiMode } = require('./ai/mode');
+    const mode = resolveAiMode();
+    if (!isAiEnabled(mode)) {
+      sendJson(res, 404, { error: 'IA désactivée.', code: 'ai-disabled', mode });
+      return;
+    }
     const body = await readBody(req);
+    const headerKey = typeof req.headers['x-ai-api-key'] === 'string' ? req.headers['x-ai-api-key'] : '';
     const { testConnection } = require('./ai/probe');
     const result = await testConnection({
       provider: body.provider,
-      apiKey: body.apiKey,
+      apiKey: body.apiKey || headerKey,
       model: body.model,
     });
     sendJson(res, 200, {
@@ -250,7 +264,24 @@ async function handle(req, res, options = {}) {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/improve') {
+    const { isAiEnabled, resolveAiMode } = require('./ai/mode');
+    const mode = resolveAiMode();
+    if (!isAiEnabled(mode)) {
+      sendJson(res, 404, { error: 'IA désactivée.', code: 'ai-disabled', mode });
+      return;
+    }
+    const { checkImproveRateLimit } = require('./ai/rate-limit');
+    const limited = checkImproveRateLimit(req);
+    if (!limited.ok) {
+      sendJson(res, 429, {
+        error: limited.error,
+        code: limited.code,
+        retryAfter: limited.retryAfter,
+      });
+      return;
+    }
     const body = await readBody(req);
+    const headerKey = typeof req.headers['x-ai-api-key'] === 'string' ? req.headers['x-ai-api-key'] : '';
     const { improveSection } = require('./ai/improve');
     const result = await improveSection({
       section: body.section,
@@ -258,15 +289,20 @@ async function handle(req, res, options = {}) {
       lang: body.lang === 'en' ? 'en' : 'fr',
       instruction: typeof body.instruction === 'string' ? body.instruction : undefined,
       identity: body.identity && typeof body.identity === 'object' ? body.identity : undefined,
+      provider: typeof body.provider === 'string' ? body.provider : undefined,
+      apiKey: typeof body.apiKey === 'string' ? body.apiKey : headerKey || undefined,
+      model: typeof body.model === 'string' ? body.model : undefined,
     });
     if (!result.ok) {
-      const status = result.code === 'missing-key' || result.code === 'unknown-provider' || result.code === 'ollama-offline'
+      const status = result.code === 'ai-disabled'
+        ? 404
+        : result.code === 'missing-key' || result.code === 'unknown-provider' || result.code === 'ollama-offline'
         ? 503
         : result.code === 'bad-request'
           ? 400
           : result.code === 'invalid-output'
             ? 422
-            : result.code === 'quota' || result.code === 'rate-minute'
+            : result.code === 'quota' || result.code === 'rate-minute' || result.code === 'rate-limit'
               ? 429
               : result.code === 'funds'
                 ? 402

@@ -1,9 +1,12 @@
 /**
  * Provider-agnostic settings for an OpenAI-compatible chat endpoint.
- * A saved key lives in ~/.resume-generator/ai.json. Environment variables are the fallback.
+ * In local mode a saved key may live in ~/.resume-generator/ai.json; env is the fallback.
+ * In byok mode only per-request client credentials are used (never written to shared disk).
+ * In operator mode only server env keys are used.
  * The key is never returned to the browser.
  */
 
+const { allowsDiskSettings, resolveAiMode, usesOperatorKeyOnly } = require('./mode');
 const { readSettings } = require('./settings');
 
 const PRESETS = {
@@ -95,11 +98,36 @@ function publicPresets() {
   }));
 }
 
-function resolveConfig(env = process.env) {
-  const stored = env === process.env ? readSettings(env) : null;
-  const provider = String(stored?.provider || env.AI_PROVIDER || 'ollama').trim().toLowerCase();
-  const explicit = Boolean(stored || env.AI_PROVIDER || env.AI_API_KEY);
-  const source = stored ? 'file' : explicit ? 'env' : 'default';
+/**
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {{ provider?: string, apiKey?: string, model?: string, baseUrl?: string }} [override]
+ */
+function resolveConfig(env = process.env, override = {}) {
+  const mode = resolveAiMode(env);
+  const diskOk = allowsDiskSettings(mode);
+  const stored = diskOk && env === process.env ? readSettings(env) : null;
+  const clientProvider = String(override.provider || '').trim().toLowerCase();
+  const clientKey = String(override.apiKey || '').trim();
+  const clientModel = String(override.model || '').trim();
+  const clientBaseUrl = String(override.baseUrl || '').trim();
+
+  let provider;
+  let source;
+  if (usesOperatorKeyOnly(mode)) {
+    provider = String(env.AI_PROVIDER || 'ollama').trim().toLowerCase();
+    source = env.AI_PROVIDER || env.AI_API_KEY ? 'env' : 'default';
+  } else if (mode === 'byok' && (clientProvider || clientKey)) {
+    provider = clientProvider || String(env.AI_PROVIDER || 'openai').trim().toLowerCase();
+    source = 'client';
+  } else if (stored) {
+    provider = String(stored.provider || env.AI_PROVIDER || 'ollama').trim().toLowerCase();
+    source = 'file';
+  } else {
+    provider = String(clientProvider || env.AI_PROVIDER || 'ollama').trim().toLowerCase();
+    const explicit = Boolean(clientProvider || clientKey || env.AI_PROVIDER || env.AI_API_KEY);
+    source = clientKey || clientProvider ? 'client' : explicit ? 'env' : 'default';
+  }
+
   const preset = PRESETS[provider];
   if (!preset) {
     return {
@@ -108,12 +136,29 @@ function resolveConfig(env = process.env) {
       code: 'unknown-provider',
       error: `Fournisseur inconnu : ${provider}.`,
       source,
+      mode,
     };
   }
 
   const specific = preset.keyEnv ? env[preset.keyEnv] : '';
-  const apiKey = String((stored && stored.apiKey) || env.AI_API_KEY || specific || '').trim();
-  const model = String((stored && stored.model) || env.AI_MODEL || preset.model).trim() || preset.model;
+  let apiKey = '';
+  let model = '';
+  let baseUrl = preset.baseUrl;
+
+  if (usesOperatorKeyOnly(mode)) {
+    apiKey = String(env.AI_API_KEY || specific || '').trim();
+    model = String(env.AI_MODEL || preset.model).trim() || preset.model;
+    baseUrl = String(env.AI_BASE_URL || preset.baseUrl).replace(/\/$/, '');
+  } else if (mode === 'byok') {
+    apiKey = clientKey;
+    model = clientModel || preset.model;
+    baseUrl = String(clientBaseUrl || preset.baseUrl).replace(/\/$/, '');
+  } else {
+    apiKey = String(clientKey || (stored && stored.apiKey) || env.AI_API_KEY || specific || '').trim();
+    model = String(clientModel || (stored && stored.model) || env.AI_MODEL || preset.model).trim() || preset.model;
+    baseUrl = String((stored ? '' : env.AI_BASE_URL) || clientBaseUrl || preset.baseUrl).replace(/\/$/, '');
+  }
+
   if (preset.needsKey && !apiKey) {
     return {
       ok: false,
@@ -122,6 +167,7 @@ function resolveConfig(env = process.env) {
       code: 'missing-key',
       error: `Aucune clé pour ${provider}.`,
       source,
+      mode,
     };
   }
 
@@ -129,13 +175,14 @@ function resolveConfig(env = process.env) {
     ok: true,
     provider,
     model,
-    baseUrl: String((stored ? '' : env.AI_BASE_URL) || preset.baseUrl).replace(/\/$/, ''),
+    baseUrl,
     apiKey,
     jsonMode: preset.jsonMode !== false && provider !== 'ollama',
     sendTemperature: preset.sendTemperature !== false,
     maxTokens: preset.maxTokens || 0,
     reasoningEffort: preset.reasoningEffort || '',
     source,
+    mode,
     redactsPersonalData: forbidsPersonalData(provider, model),
   };
 }
