@@ -1,10 +1,27 @@
-# Déploiement Coolify (Docker)
+# Déploiement sur le Coolify du VPS
 
-Image multi-stage (`Dockerfile`) : SPA Vue construite + API Node avec Chromium Playwright pour le PDF.
+Objectif : déployer **cette** app sur le Coolify déjà en place (comme les autres sites du VPS) — build du `Dockerfile` sur la machine, pas une distribution d’images pour le monde.
+
+## Chemin recommandé : app Git + Dockerfile
+
+1. Dans Coolify : nouvelle ressource **Application** → source **Git** (ce dépôt) → build **Dockerfile** (contexte = racine).
+2. Branche / auto-deploy : `main` (ou tags de release, selon votre habitude pour les autres apps).
+3. Port exposé : `8787` (ou `PORT`).
+4. Healthcheck HTTP : **`/api/health`**.
+5. Env : `HOST=0.0.0.0`, `NODE_ENV=production` (déjà les défauts du `Dockerfile`).
+6. RAM ≥ 1–2 Go (Chromium pour l’export PDF).
+7. Domaine + TLS comme pour vos autres sites (SPA + API same-origin).
+
+Coolify clone le dépôt, build l’image **sur le VPS**, puis redéploie. Pas besoin de registry externe pour ce flux.
+
+### Redeploy (webhook ou auto-deploy)
+
+- **Auto-deploy** Coolify sur push `main` / tag : activez-le comme pour vos autres apps.
+- **Webhook** (optionnel) : Application → Webhooks → URL de déploiement forcé. Un workflow GitHub peut l’appeler après un tag `v*` (voir plus bas / PR CD) si le secret `COOLIFY_WEBHOOK_URL` est défini.
 
 ## Variables d’environnement
 
-| Variable | Défaut image | Rôle |
+| Variable | Défaut | Rôle |
 |---|---|---|
 | `PORT` | `8787` | Port HTTP interne (Coolify mappe vers 443/80) |
 | `HOST` | `0.0.0.0` | Bind toutes les interfaces (requis derrière le proxy) |
@@ -17,9 +34,8 @@ Les clés IA (`AI_*`, `*_API_KEY`) restent optionnelles ; voir `.env.example`. S
 
 - Chemin : **`GET /api/health`**
 - Réponse JSON : `ok`, `version`, `uptime`, `node`, `pdf.active` / `pdf.limit`
-- Coolify : health path `/api/health`, port = `PORT` (8787)
 
-## Build local
+## Smoke local (optionnel)
 
 ```bash
 docker build -t resume-generator:local .
@@ -27,13 +43,6 @@ docker run --rm -p 8787:8787 resume-generator:local
 curl -s http://127.0.0.1:8787/api/health
 ```
 
-## Coolify (checklist)
+## GHCR (optionnel, interne)
 
-1. Nouvelle ressource **Dockerfile** (contexte = racine du dépôt).
-2. Port exposé : `8787` (ou la valeur de `PORT`).
-3. Healthcheck HTTP : `/api/health`.
-4. Définir `HOST=0.0.0.0` et `NODE_ENV=production` (déjà dans l’image).
-5. RAM recommandée ≥ 1–2 Go (Chromium au export PDF).
-6. Domaine + TLS gérés par Coolify (SPA + API same-origin).
-
-Le push d’image GHCR et le webhook de redeploy sont documentés avec le workflow CD (release / tag).
+Un push d’image vers GHCR n’est **pas** requis pour déployer sur votre Coolify. Il peut servir de cache / artefact interne ; le déploiement cible reste le build Git sur le VPS. Détails du workflow optionnel dans la PR CD (webhook + GHCR derrière un flag).
