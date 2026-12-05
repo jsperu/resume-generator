@@ -9,7 +9,6 @@ app/playwright-report
 app/blob-report
 src-tauri
 agents
-design
 output
 data
 .env
