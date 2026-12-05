@@ -1,7 +1,7 @@
 # Fil — fiche d'intégration
 
-Nouvelle identité de resume-generator (nom de travail : **Fil**). Accroche : « Tire le fil, on fait la page. »
-Voir `mockups/brand-sheet.png` (charte complète) et `mockups/mock-landing.png`, `mockups/mock-cv-presentation.png`.
+Nouvelle identité de resume-generator (nom de travail : **Fil**). Accroche : « Remonte le fil de ta carrière, crée le CV parfait. »
+Voir `mockups/brand-sheet.png` (charte), `mockups/mock-editor.png` (éditeur/CV pour le hero), `mockups/mock-cv-presentation.png`.
 
 ## Contenu
 - `logo/` : `symbol.svg` (symbole), `symbol-16.svg` (version calée au pixel, favicon 16 px), `symbol-mono.svg`, `wordmark.svg`, `lockup.svg` (fond clair), `lockup-dark.svg` (fond sombre), `app-icon.svg/.png`. Texte vectorisé, aucune police requise.

@@ -47,23 +47,24 @@
 
 :root {
   --radius: 0.625rem;
-  --background: #fbf8f4;
+  /* Même gris froid que la landing — une seule palette app + marketing. */
+  --background: var(--fil-papier);
   --foreground: var(--fil-encre);
-  --card: #fbf8f4;
+  --card: #ffffff;
   --card-foreground: var(--fil-encre);
-  --popover: #fbf8f4;
+  --popover: #ffffff;
   --popover-foreground: var(--fil-encre);
   --primary: var(--fil-encre);
-  --primary-foreground: var(--fil-papier);
-  --secondary: #efe6d8;
+  --primary-foreground: #ffffff;
+  --secondary: var(--fil-landing-panel);
   --secondary-foreground: var(--fil-encre);
-  --muted: #efe6d8;
+  --muted: var(--fil-landing-panel);
   --muted-foreground: var(--fil-graphite);
   --accent: var(--fil-corail-pale);
   --accent-foreground: var(--fil-encre);
   --destructive: #9f2d2d;
-  --border: #efe6d8;
-  --input: #efe6d8;
+  --border: var(--fil-lin);
+  --input: var(--fil-lin);
   --ring: var(--fil-vermillon);
   --chart-1: var(--fil-encre);
   --chart-2: var(--fil-graphite);
@@ -73,10 +74,10 @@
   --sidebar: var(--background);
   --sidebar-foreground: var(--fil-encre);
   --sidebar-primary: var(--fil-encre);
-  --sidebar-primary-foreground: var(--fil-papier);
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--fil-vermillon);
   --sidebar-accent-foreground: #fff;
-  --sidebar-border: #efe6d8;
+  --sidebar-border: var(--fil-lin);
   --sidebar-ring: var(--fil-vermillon);
 }
 
