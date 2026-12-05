@@ -1,9 +1,13 @@
 /**
  * AI deployment modes.
  *
+ * Default when unset: `local` — AI stays **enabled** (prior on baseline for desktop/Tauri).
+ * Docker image sets `AI_MODE=operator` so public/self-host also ships with AI enabled.
+ * `off` and `byok` are explicit opts (never the implicit default).
+ *
  * - local (default / unset): mono-user desktop or local server; keys may live on disk.
+ * - operator: server env key only; strict rate limits; no client key persistence (Docker default).
  * - byok: public multi-tenant; client keys only, never written to shared server disk.
- * - operator: server env key only; strict rate limits; no client key persistence.
  * - off: AI routes blocked; UI should hide AI.
  */
 

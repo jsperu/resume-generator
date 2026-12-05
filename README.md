@@ -62,11 +62,13 @@ resume-generator --data examples/cv.example.json --lang fr --out output/cv-fr.pd
 
 ## IA (`AI_MODE`)
 
+L’IA est **activée par défaut** (jamais `off` en implicite).
+
 | `AI_MODE` | Usage | Clés |
 |---|---|---|
-| `local` (défaut si absent) | Desktop / machine perso | Fichier `~/.resume-generator/ai.json` ou `.env` |
-| `byok` | Déploiement public (Coolify) | Navigateur seulement ; jamais écrites sur le disque serveur |
-| `operator` | Clé opérateur plafonnée | Env serveur uniquement ; rate-limit sur `/api/improve` |
-| `off` | Sans IA | Routes improve/test/PUT → 404 ; UI masquée |
+| unset → `local` | Desktop / machine perso (baseline) | Fichier `~/.resume-generator/ai.json` ou `.env` |
+| `operator` | Défaut image Docker / Coolify | Env serveur uniquement ; rate-limit sur `/api/improve` |
+| `byok` | Option explicite multi-tenant | Navigateur seulement ; jamais écrites sur le disque serveur |
+| `off` | Option explicite sans IA | Routes improve/test/PUT → 404 ; UI masquée |
 
 Coolify / Docker : voir [docs/docker.md](./docs/docker.md) et `.env.example`.

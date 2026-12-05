@@ -562,6 +562,22 @@ test('PUT /api/ai enregistre la clé sans la renvoyer, et le test de connexion l
   }
 });
 
+test('sans AI_MODE l’IA reste activée (baseline local)', async () => {
+  await withEnv({ AI_MODE: undefined }, async () => {
+    const server = createServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const status = await (await fetch(`http://127.0.0.1:${port}/api/ai`)).json();
+      assert.equal(status.enabled, true);
+      assert.equal(status.mode, 'local');
+      assert.notEqual(status.mode, 'off');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
 test('AI_MODE=off masque l’IA et bloque improve / test / PUT', async () => {
   await withEnv({ AI_MODE: 'off' }, async () => {
     const server = createServer();
