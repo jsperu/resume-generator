@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MessageSquarePlus, Sparkles } from '@lucide/vue'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ApiError, fetchAiStatus, improveSection } from '@/api/client'
 import AiSettings from '@/components/AiSettings.vue'
 import FilLoader from '@/components/FilLoader.vue'
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useAiAvailability } from '@/composables/aiAvailability'
 import { useBanner } from '@/composables/banner'
 import { useUi } from '@/composables/useUi'
 import { applyTextDiff, diffText, type TextDiff } from '@/lib/diff'
@@ -30,6 +31,7 @@ const props = defineProps<{
 const store = useResumeStore()
 const t = useUi()
 const { show } = useBanner()
+const { enabled: aiEnabled, refresh: refreshAi } = useAiAvailability()
 const open = ref(false)
 const phase = ref<'form' | 'loading' | 'waiting' | 'ready' | 'error' | 'nokey'>('form')
 const instruction = ref('')
@@ -66,6 +68,10 @@ function stopRun() {
 
 watch(open, (value) => {
   if (!value) stopRun()
+})
+
+onMounted(() => {
+  void refreshAi()
 })
 
 onUnmounted(stopRun)
@@ -258,7 +264,7 @@ function decline() {
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
+  <div v-if="aiEnabled" class="flex items-center gap-2">
     <Button type="button" variant="outline" size="sm" class="gap-1.5" :disabled="!store.active" @click="run">
       <Sparkles class="size-3.5" />
       {{ t.improve }}

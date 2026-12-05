@@ -1,5 +1,12 @@
 import type { CvLang, CvTheme, Resume } from '@/lib/cv'
 import type { AdaptedResume, ImportIssue, Repair } from '@/lib/import'
+import {
+  clearAiLocal,
+  credentialsForRequest,
+  keyHint as localKeyHint,
+  readAiLocal,
+  writeAiLocal,
+} from '@/lib/ai-local'
 
 export class ApiError extends Error {
   status: number
@@ -130,7 +137,17 @@ export interface AiSavedKey {
   keyHint: string
 }
 
+export type AiMode = 'off' | 'operator' | 'byok' | 'local'
+
+export interface AiRateLimit {
+  mode: AiMode
+  perMinute: number
+  perDay: number
+}
+
 export interface AiStatus {
+  enabled: boolean
+  mode: AiMode
   ready: boolean
   provider: string
   model: string
@@ -143,6 +160,9 @@ export interface AiStatus {
   source: string
   presets: AiPreset[]
   saved: Record<string, AiSavedKey>
+  canPersist: boolean
+  acceptsClientKey: boolean
+  rateLimit: AiRateLimit | null
 }
 
 export interface AiIdentity {
@@ -202,8 +222,29 @@ function asSaved(value: unknown): Record<string, AiSavedKey> {
   }))
 }
 
+function asMode(value: unknown): AiMode {
+  if (value === 'off' || value === 'operator' || value === 'byok' || value === 'local') return value
+  return 'off'
+}
+
+function asRateLimit(value: unknown): AiRateLimit | null {
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  const perMinute = typeof record.perMinute === 'number' ? record.perMinute : 0
+  const perDay = typeof record.perDay === 'number' ? record.perDay : 0
+  if (!perMinute && !perDay) return null
+  return { mode: asMode(record.mode), perMinute, perDay }
+}
+
 function asStatus(payload: Record<string, unknown>): AiStatus {
+  const hasMode = typeof payload.mode === 'string'
+  // Legacy mocks without `mode` stay usable; product default remains off when the field is present/unknown.
+  const mode = hasMode
+    ? asMode(payload.mode)
+    : (payload.enabled === false ? 'off' : 'local')
   return {
+    enabled: payload.enabled === true || (payload.enabled !== false && mode !== 'off'),
+    mode,
     ready: payload.ready === true,
     provider: typeof payload.provider === 'string' ? payload.provider : '',
     model: typeof payload.model === 'string' ? payload.model : '',
@@ -216,6 +257,35 @@ function asStatus(payload: Record<string, unknown>): AiStatus {
     source: typeof payload.source === 'string' ? payload.source : 'default',
     presets: asPresets(payload.presets),
     saved: asSaved(payload.saved),
+    canPersist: payload.canPersist === true,
+    acceptsClientKey: payload.acceptsClientKey === true,
+    rateLimit: asRateLimit(payload.rateLimit),
+  }
+}
+
+function withByokOverlay(status: AiStatus): AiStatus {
+  if (status.mode !== 'byok' || typeof localStorage === 'undefined') return status
+  const local = readAiLocal()
+  const creds = credentialsForRequest(local)
+  const saved = Object.fromEntries(Object.entries(local.keys).map(([id, entry]) => [id, {
+    model: entry.model,
+    keyConfigured: Boolean(entry.apiKey),
+    keyHint: localKeyHint(entry.apiKey),
+  }]))
+  const entry = local.keys[creds.provider]
+  const preset = status.presets.find((item) => item.id === creds.provider)
+  const needsKey = preset ? preset.needsKey : creds.provider !== 'ollama'
+  const ready = Boolean(entry?.apiKey) || !needsKey
+  return {
+    ...status,
+    ready,
+    provider: creds.provider,
+    model: entry?.model || status.model,
+    keyConfigured: Boolean(entry?.apiKey),
+    keyHint: entry ? localKeyHint(entry.apiKey) : '',
+    code: ready ? null : 'client-key-required',
+    source: 'client',
+    saved,
   }
 }
 
@@ -223,7 +293,7 @@ export async function fetchAiStatus(): Promise<AiStatus> {
   const response = await fetch('/api/ai')
   const payload = await readJson(response)
   if (!response.ok) throw new ApiError(String(payload.error || 'ai'), response.status, undefined, typeof payload.code === 'string' ? payload.code : undefined)
-  return asStatus(payload)
+  return withByokOverlay(asStatus(payload))
 }
 
 export async function saveAiSettings(body: {
@@ -233,6 +303,28 @@ export async function saveAiSettings(body: {
   forget?: boolean
   clearKey?: boolean
 }): Promise<AiStatus> {
+  const current = await fetchAiStatus()
+  if (current.mode === 'byok') {
+    if (body.forget === true) {
+      clearAiLocal()
+      return withByokOverlay({ ...current, saved: {}, ready: false, keyConfigured: false, keyHint: '', code: 'client-key-required' })
+    }
+    const local = readAiLocal()
+    const provider = String(body.provider || local.provider || 'openai').trim().toLowerCase()
+    if (body.clearKey === true) {
+      delete local.keys[provider]
+      local.provider = provider
+      writeAiLocal(local)
+      return withByokOverlay({ ...current, provider })
+    }
+    const apiKey = String(body.apiKey || local.keys[provider]?.apiKey || '').trim()
+    const model = String(body.model || local.keys[provider]?.model || '').trim()
+    if (apiKey) local.keys[provider] = { apiKey, model }
+    local.provider = provider
+    writeAiLocal(local)
+    return withByokOverlay({ ...current, provider })
+  }
+
   const response = await fetch('/api/ai', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -250,10 +342,13 @@ export async function testAiConnection(body: {
   apiKey?: string
   model?: string
 }): Promise<{ ok: boolean, code: string | null, message: string }> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' }
+  const payloadBody = { ...body }
+  if (body.apiKey) headers['X-AI-Api-Key'] = body.apiKey
   const response = await fetch('/api/ai/test', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(body),
+    headers,
+    body: JSON.stringify(payloadBody),
   })
   const payload = await readJson(response)
   if (!response.ok) {
@@ -276,10 +371,22 @@ export async function improveSection(body: {
   instruction?: string
   identity?: AiIdentity
 }): Promise<{ analysis: AiAnalysis, proposal: unknown, redacted: boolean }> {
+  const status = await fetchAiStatus().catch(() => null)
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' }
+  const outbound: Record<string, unknown> = { ...body }
+  if (status?.mode === 'byok') {
+    const creds = credentialsForRequest()
+    outbound.provider = creds.provider
+    outbound.model = creds.model
+    if (creds.apiKey) {
+      outbound.apiKey = creds.apiKey
+      headers['X-AI-Api-Key'] = creds.apiKey
+    }
+  }
   const response = await fetch('/api/improve', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(body),
+    headers,
+    body: JSON.stringify(outbound),
   })
   const payload = await readJson(response)
   if (!response.ok) {

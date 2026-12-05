@@ -110,6 +110,18 @@ function publicSaved(stored) {
 }
 
 function saveUserSettings(input, env = process.env) {
+  const { allowsDiskSettings, resolveAiMode } = require('./mode');
+  const mode = resolveAiMode(env);
+  if (!allowsDiskSettings(mode)) {
+    return {
+      ok: false,
+      code: 'persist-disabled',
+      error: mode === 'byok'
+        ? 'En mode BYOK, la clé reste dans le navigateur et n’est pas écrite sur le serveur.'
+        : 'La persistance des clés IA est désactivée dans ce mode.',
+    };
+  }
+
   const { PRESETS } = require('./config');
   const body = input && typeof input === 'object' ? input : {};
   if (body.forget === true) {
