@@ -1,6 +1,6 @@
 # Fil — fiche d'intégration
 
-Nouvelle identité de resume-generator (nom de travail : **Fil**). Accroche : « Tire le fil, on fait la page. »
+Nouvelle identité de resume-generator (nom de travail : **Fil**). Accroche : « Tire le fil de ta carrière, resume-là par un CV parfait. »
 Voir `mockups/brand-sheet.png` (charte complète) et `mockups/mock-landing.png`, `mockups/mock-cv-presentation.png`.
 
 ## Contenu
