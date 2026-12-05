@@ -4,7 +4,7 @@ test('la landing Fil expose les CTA app sans liens releases morts', async ({ pag
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, construit un CV parfait.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, construit un CV parfait' })).toBeVisible()
   await expect(page.getByText('ATS ready · IA optimisée · Données locales')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Maquette Fil : éditeur et aperçu de CV' })).toBeVisible()
   await expect(page.getByText('Desktop bientôt').first()).toBeVisible()

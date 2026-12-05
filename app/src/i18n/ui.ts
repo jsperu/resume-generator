@@ -16,7 +16,7 @@ export const messages = {
     landing: {
       pageTitle: 'Remonte le fil de ta carrière, construit un CV parfait.',
       eyebrow: 'Générateur de CV',
-      title: 'Remonte le fil de ta carrière, construit un CV parfait.',
+      title: 'Remonte le fil de ta carrière, construit un CV parfait',
       subtitle: 'ATS ready · IA optimisée · Données locales',
       body: 'Raconte ton parcours en vrac : postes, projets, dates approximatives, tout. Fil le démêle, le structure et en tire un CV net, adapté à chaque offre.',
       openApp: 'Ouvrir l’app',
@@ -356,7 +356,7 @@ export const messages = {
     landing: {
       pageTitle: 'Rewind the thread of your career; build a perfect résumé.',
       eyebrow: 'CV generator',
-      title: 'Rewind the thread of your career; build a perfect résumé.',
+      title: 'Rewind the thread of your career; build a perfect résumé',
       subtitle: 'ATS-ready · AI-optimized · Local data',
       body: 'Tell your story in any order: roles, projects, rough dates, all of it. Fil untangles it, structures it and draws out a clean CV for each role.',
       openApp: 'Open the app',
