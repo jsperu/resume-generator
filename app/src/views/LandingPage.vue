@@ -8,9 +8,6 @@ import { useTheme } from '@/composables/theme'
 import { useUi } from '@/composables/useUi'
 import { useResumeStore } from '@/stores/resume'
 
-const GITHUB = 'https://github.com/jsperu/resume-generator'
-const RELEASES = `${GITHUB}/releases`
-
 const store = useResumeStore()
 const t = useUi()
 const { theme, toggleTheme } = useTheme()
@@ -39,8 +36,7 @@ onMounted(() => {
       <FilLockup :height="44" />
       <nav class="hidden items-center gap-6 text-sm text-[var(--fil-graphite)] md:flex dark:text-[var(--fil-lin)]">
         <a class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-papier)]" href="#how">{{ t.landing.navHow }}</a>
-        <a class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-papier)]" :href="GITHUB" target="_blank" rel="noreferrer noopener">{{ t.landing.navGithub }}</a>
-        <a class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-papier)]" :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.navReleases }}</a>
+        <a class="hover:text-[var(--fil-encre)] dark:hover:text-[var(--fil-papier)]" href="#download">{{ t.landing.navDesktop }}</a>
       </nav>
       <div class="flex items-center gap-1">
         <Button
@@ -64,7 +60,7 @@ onMounted(() => {
     </header>
 
     <main class="relative z-10">
-      <section class="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-24 lg:pt-12">
+      <section class="mx-auto grid w-full max-w-6xl items-center gap-10 overflow-hidden px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-24 lg:pt-12">
         <div class="landing-copy max-w-xl lg:py-6">
           <p class="font-mono text-[0.72rem] font-medium tracking-[0.22em] text-[var(--fil-vermillon)] uppercase">
             {{ t.landing.eyebrow }}
@@ -82,16 +78,16 @@ onMounted(() => {
             <Button as-child class="h-12 rounded-full px-7 text-base">
               <RouterLink to="/app">{{ t.landing.openApp }}</RouterLink>
             </Button>
-            <Button as-child variant="outline" class="h-12 rounded-full border-[var(--fil-encre)]/20 bg-transparent px-7 text-base dark:border-[var(--fil-papier)]/25">
-              <a :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.download }}</a>
-            </Button>
+            <span class="inline-flex h-12 items-center rounded-full border border-[var(--fil-encre)]/15 px-7 text-base text-[var(--fil-graphite)] dark:border-[var(--fil-papier)]/20 dark:text-[var(--fil-lin)]">
+              {{ t.landing.desktopSoon }}
+            </span>
           </div>
           <p class="mt-8 font-mono text-[0.68rem] tracking-[0.14em] text-[var(--fil-graphite)] uppercase dark:text-[var(--fil-lin)]">
             {{ t.landing.meta }}
           </p>
         </div>
 
-        <div class="landing-visual relative">
+        <div class="landing-visual relative min-w-0">
           <div class="landing-visual-frame overflow-hidden rounded-sm shadow-[0_28px_80px_-36px_rgba(28,27,34,0.55)] ring-1 ring-[var(--fil-encre)]/8 dark:ring-[var(--fil-papier)]/10">
             <img
               src="/mock-editor.png"
@@ -103,10 +99,6 @@ onMounted(() => {
               fetchpriority="high"
             />
           </div>
-          <svg class="landing-thread pointer-events-none absolute -left-3 top-6 hidden h-[70%] w-16 text-[var(--fil-encre)] lg:block dark:text-[var(--fil-papier)]" viewBox="0 0 64 420" fill="none" aria-hidden="true">
-            <path class="landing-thread-path" d="M12 8 H48 V36 H12 V64 H52 V92 H12 V120 H36 V148 H48 V176 H12 V204 H52 V232 H12 V260 H36 V288 H48 V316 H12 V344 H40" />
-            <circle class="landing-thread-dot" cx="40" cy="344" r="4.5" />
-          </svg>
         </div>
       </section>
 
@@ -140,7 +132,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <section class="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
+      <section id="download" class="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
         <div class="flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-end">
           <div class="max-w-lg">
             <h2 class="text-[clamp(1.75rem,3vw,2.4rem)] leading-tight font-semibold tracking-[-0.02em]">
@@ -154,12 +146,9 @@ onMounted(() => {
             <Button as-child class="h-11 rounded-full px-6">
               <RouterLink to="/app">{{ t.landing.openApp }}</RouterLink>
             </Button>
-            <Button as-child variant="outline" class="h-11 rounded-full border-[var(--fil-encre)]/20 bg-transparent px-6 dark:border-[var(--fil-papier)]/25">
-              <a :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.viewReleases }}</a>
-            </Button>
-            <Button as-child variant="link" class="h-11 px-0 text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
-              <a :href="GITHUB" target="_blank" rel="noreferrer noopener">{{ t.landing.navGithub }}</a>
-            </Button>
+            <span class="inline-flex h-11 items-center rounded-full border border-[var(--fil-encre)]/15 px-6 text-sm text-[var(--fil-graphite)] dark:border-[var(--fil-papier)]/20 dark:text-[var(--fil-lin)]">
+              {{ t.landing.desktopSoon }}
+            </span>
           </div>
         </div>
       </section>
@@ -169,8 +158,7 @@ onMounted(() => {
       <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-[var(--fil-graphite)] sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:text-[var(--fil-lin)]">
         <p>{{ t.landing.footer }}</p>
         <div class="flex flex-wrap gap-4">
-          <a class="underline-offset-2 hover:underline" :href="GITHUB" target="_blank" rel="noreferrer noopener">GitHub</a>
-          <a class="underline-offset-2 hover:underline" :href="RELEASES" target="_blank" rel="noreferrer noopener">{{ t.landing.navReleases }}</a>
+          <a class="underline-offset-2 hover:underline" href="#how">{{ t.landing.navHow }}</a>
           <RouterLink class="underline-offset-2 hover:underline" to="/app">{{ t.landing.openApp }}</RouterLink>
         </div>
       </div>
@@ -220,84 +208,9 @@ onMounted(() => {
   background-size: 180px 180px;
 }
 
-.landing-copy {
-  animation: landing-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.landing-visual {
-  animation: landing-rise 1.05s 0.12s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
 .landing-hero-img {
-  transform-origin: center center;
-  animation: landing-ken 18s ease-in-out infinite alternate;
-}
-
-.landing-thread-path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 980 980;
-  animation: landing-thread-draw 3.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
-}
-
-.landing-thread-dot {
-  fill: var(--fil-vermillon);
-  transform-origin: 40px 344px;
-  animation: landing-thread-drop 3.4s infinite;
-}
-
-@keyframes landing-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes landing-ken {
-  from { transform: scale(1); }
-  to { transform: scale(1.035); }
-}
-
-@keyframes landing-thread-draw {
-  0% { stroke-dashoffset: 980; }
-  44% { stroke-dashoffset: 0; }
-  76% { stroke-dashoffset: 0; }
-  97%, 100% { stroke-dashoffset: -980; }
-}
-
-@keyframes landing-thread-drop {
-  0%, 41% { transform: translateY(-72px); opacity: 1; }
-  53% { transform: translateY(0); }
-  56% { transform: translateY(0) scale(1.2, 0.8); }
-  59% { transform: translateY(-10px); }
-  63% { transform: translateY(0); }
-  85% { opacity: 1; }
-  95%, 100% { opacity: 0; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landing-copy,
-  .landing-visual,
-  .landing-hero-img,
-  .landing-thread-path,
-  .landing-thread-dot {
-    animation: none;
-  }
-
-  .landing-thread-path {
-    stroke-dashoffset: 0;
-  }
-
-  .landing-thread-dot {
-    opacity: 1;
-    transform: none;
-  }
+  display: block;
+  width: 100%;
+  height: auto;
 }
 </style>
