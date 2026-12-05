@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.12.0](https://github.com/jsperu/resume-generator/compare/v2.11.0...v2.12.0) (2026-12-05)
+
+### Features
+
+* dockerfile multi-stage pour self-host docker (fil-12) ([#47](https://github.com/jsperu/resume-generator/issues/47)) ([ffdc1e6](https://github.com/jsperu/resume-generator/commit/ffdc1e6c9e4217ea3c868f602cb3741e78bd72bd))
+
 ## [2.11.0](https://github.com/jsperu/resume-generator/compare/v2.10.0...v2.11.0) (2026-12-05)
 
 ### Features
