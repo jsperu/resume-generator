@@ -6,15 +6,19 @@ Obtenir un **`.dmg`** Fil pour tests PO **sans attendre** le prochain semantic-r
 
 ## ASAP (recommandé aujourd’hui)
 
-### 1. Lancer le workflow GitHub Actions
+### 1. Prérequis : workflow sur `main`
+
+Le bouton **Run workflow** n’apparaît dans Actions qu’une fois `.github/workflows/desktop-macos.yml` mergé sur `main` (PR [#58](https://github.com/jsperu/resume-generator/pull/58)).
+
+### 2. Lancer le workflow GitHub Actions
 
 1. Ouvrir [Actions → desktop-macos](https://github.com/jsperu/resume-generator/actions/workflows/desktop-macos.yml).
 2. **Run workflow** :
-   - branche : `cursor/desktop-dmg-release-assets-2a7d` (ou `main` une fois mergé), idéalement **après** le correctif sidecar [#54](https://github.com/jsperu/resume-generator/pull/54) / FIL-18 ;
+   - branche : `cursor/desktop-dmg-release-assets-2a7d` ([#55](https://github.com/jsperu/resume-generator/pull/55), empilée sur FIL-18 / [#54](https://github.com/jsperu/resume-generator/pull/54)) pour le build testable recommandé ; ou `main` pour un smoke ;
    - laisser `draft_release: true` pour aussi publier une **draft release** `fil-desktop-test`.
 3. Attendre le job macOS (plusieurs minutes).
 
-### 2. Télécharger le DMG
+### 3. Télécharger le DMG
 
 **Option A — artifact (immédiat)**  
 Run → **Artifacts** → `fil-macos-dmg` → télécharger le zip → extraire le `.dmg`.
@@ -22,23 +26,23 @@ Run → **Artifacts** → `fil-macos-dmg` → télécharger le zip → extraire 
 **Option B — draft release**  
 [Releases](https://github.com/jsperu/resume-generator/releases) → draft **Fil macOS — build de test (DMG)** (`fil-desktop-test`) → asset `.dmg` (et `Fil.app.zip` si présent).
 
-### 3. Installer (unsigned)
+### 4. Installer (unsigned)
 
 Le build CI n’est **pas** signé / notarié :
 
 1. Ouvrir le `.dmg`, glisser **Fil** vers Applications (ou un dossier de test).
 2. Première ouverture : clic droit → **Ouvrir** (Gatekeeper).
 
-### 4. Brancher le checkout local (sidecar)
+### 5. Brancher le checkout local (sidecar)
 
-Le `.app` **n’embarque pas** Node ni le dépôt (limite connue, voir [`fil-desktop-sidecar.md`](fil-desktop-sidecar.md)). Pour que l’UI démarre :
+Le `.app` **n’embarque pas** Node ni le dépôt (limite connue). Sur un build de la branche [#55](https://github.com/jsperu/resume-generator/pull/55), pointer le checkout via `project-root` (voir aussi [`fil-desktop-sidecar.md`](fil-desktop-sidecar.md) une fois FIL-18 mergé) :
 
 ```bash
 # Sur le Mac de test
 git clone https://github.com/jsperu/resume-generator.git
 cd resume-generator
-# Préférer la branche qui contient FIL-18 + ce workflow
-git checkout cursor/desktop-dmg-release-assets-2a7d   # ou main après merge
+# Préférer la branche qui contient FIL-18 + override project-root
+git checkout cursor/desktop-dmg-release-assets-2a7d   # ou main après merge #54+#55
 npm ci
 npm run app:build
 
