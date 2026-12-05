@@ -72,7 +72,10 @@ onMounted(() => {
           <h1 class="mt-5 text-[clamp(2.6rem,5vw,4.1rem)] leading-[0.94] font-semibold tracking-[-0.035em]">
             {{ t.landing.title }}<span class="ml-[0.06em] inline-block size-[0.15em] translate-y-[-0.02em] rounded-full bg-[var(--fil-vermillon)] align-baseline" aria-hidden="true" />
           </h1>
-          <p class="mt-6 max-w-md text-[1.02rem] leading-relaxed text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
+          <p class="mt-4 font-mono text-[0.78rem] font-medium tracking-[0.14em] text-[var(--fil-graphite)] uppercase dark:text-[var(--fil-lin)]">
+            {{ t.landing.subtitle }}
+          </p>
+          <p class="mt-5 max-w-md text-[1.02rem] leading-relaxed text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">
             {{ t.landing.body }}
           </p>
           <div class="mt-9 flex flex-wrap items-center gap-3">
