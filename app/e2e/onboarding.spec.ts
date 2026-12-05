@@ -21,7 +21,7 @@ test('l’accueil importe un Markdown et permet de reprendre le CV', async ({ pa
   await page.goto('/app')
   await page.getByRole('button', { name: 'Accueil', exact: true }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Tire le fil de ta carrière, resume-là par un CV parfait' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tire le fil de ta carrière, construit un CV parfait' })).toBeVisible()
   await page.getByRole('button', { name: 'Formulaire' }).click()
   await expect(page.getByText('Qu’est-ce que JSON Resume ?')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Documentation JSON Resume' })).toHaveAttribute('href', 'https://jsonresume.org')
@@ -45,7 +45,7 @@ test('l’accueil importe un Markdown et permet de reprendre le CV', async ({ pa
   await page.getByRole('button', { name: 'Fichier' }).click()
   await page.getByRole('menuitem', { name: 'Accueil', exact: true }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Tire le fil de ta carrière, resume-là par un CV parfait' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tire le fil de ta carrière, construit un CV parfait' })).toBeVisible()
   await page.getByRole('button', { name: 'Formulaire' }).click()
   await expect(page.getByText('Reprendre un CV')).toBeVisible()
   await page.getByRole('button', { name: 'Jeanne Markdown' }).click()
