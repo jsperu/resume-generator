@@ -24,8 +24,8 @@ Coolify clone le dépôt, build l’image **sur le VPS**, puis redéploie. Pas b
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `PORT` | `8787` | Port HTTP interne (Coolify mappe vers 443/80) |
-| `HOST` | `0.0.0.0` | Bind toutes les interfaces (requis derrière le proxy) |
-| `NODE_ENV` | `production` | Active le bind `0.0.0.0` si `HOST` est omis |
+| `HOST` | `0.0.0.0` (Dockerfile) | Bind toutes les interfaces (requis derrière le proxy). Sans `HOST`, le serveur reste en `127.0.0.1` (desktop/local). |
+| `NODE_ENV` | `production` | Mode prod (cache CSS, etc.) — **ne change pas** le bind ; c’est `HOST` qui le fait |
 | `PDF_MAX_CONCURRENT` | `2` | Slots PDF simultanés (503 si saturé) |
 
 Les clés IA (`AI_*`, `*_API_KEY`) restent optionnelles ; voir `.env.example`. Sur une instance publique multi-visiteurs, ne pas partager une clé opérateur sans quotas (chantier IA séparé).
