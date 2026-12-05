@@ -12,10 +12,16 @@ if (!fs.existsSync(path.join(appDir, 'node_modules'))) {
   process.exit(1);
 }
 
+const serverEnv = {
+  ...process.env,
+  // Vite + Tauri parlent à 127.0.0.1 ; ne pas hériter d’un HOST=0.0.0.0 Coolify.
+  HOST: process.env.RESUME_DEV_HOST || '127.0.0.1',
+};
+
 const children = [
   spawn(process.execPath, [path.join(root, 'server', 'index.js')], {
     stdio: 'inherit',
-    env: process.env,
+    env: serverEnv,
   }),
   spawn('npm', ['run', 'dev', '--prefix', appDir], {
     stdio: 'inherit',

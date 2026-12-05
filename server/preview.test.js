@@ -5,7 +5,7 @@ const test = require('node:test');
 const { buildHtml, buildMarkdown, buildPdf, buildPreview, safeAccent } = require('./preview');
 const { render } = require('../src/render');
 const { validate } = require('../src/validate');
-const { createServer } = require('./index');
+const { createServer, resolveListenHost, resolveListenPort, pdfConcurrencyLimit } = require('./index');
 
 const example = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'cv.example.json'), 'utf8'));
 
@@ -171,6 +171,20 @@ test('HTML et Markdown refusent un JSON invalide', () => {
   }
 });
 
+test('HOST et PORT se résolvent pour prod, sidecar et override', () => {
+  assert.equal(resolveListenHost({}), '127.0.0.1');
+  // production seule ne change pas le bind — HOST explicite requis (Docker/Coolify)
+  assert.equal(resolveListenHost({ NODE_ENV: 'production' }), '127.0.0.1');
+  assert.equal(resolveListenHost({ HOST: '127.0.0.1', NODE_ENV: 'production' }), '127.0.0.1');
+  assert.equal(resolveListenHost({ HOST: '0.0.0.0' }), '0.0.0.0');
+  assert.equal(resolveListenHost({ HOST: '0.0.0.0', NODE_ENV: 'production' }), '0.0.0.0');
+  assert.equal(resolveListenPort({}), 8787);
+  assert.equal(resolveListenPort({ PORT: '3000' }), 3000);
+  assert.equal(pdfConcurrencyLimit({}), 2);
+  assert.equal(pdfConcurrencyLimit({ PDF_MAX_CONCURRENT: '1' }), 1);
+  assert.equal(pdfConcurrencyLimit({ PDF_MAX_CONCURRENT: '0' }), 2);
+});
+
 test('le serveur expose l’exemple, la validation et l’aperçu', async () => {
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -180,6 +194,16 @@ test('le serveur expose l’exemple, la validation et l’aperçu', async () => 
   try {
     const health = await fetch(`${base}/api/health`);
     assert.equal(health.status, 200);
+    assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(health.headers.get('x-frame-options'), 'DENY');
+    const healthBody = await health.json();
+    assert.equal(healthBody.ok, true);
+    assert.equal(healthBody.service, 'resume-generator');
+    assert.equal(typeof healthBody.version, 'string');
+    assert.equal(typeof healthBody.uptime, 'number');
+    assert.match(healthBody.node, /^v/);
+    assert.equal(typeof healthBody.pdf.active, 'number');
+    assert.equal(typeof healthBody.pdf.limit, 'number');
 
     const exampleResponse = await fetch(`${base}/api/example`);
     const exampleBody = await exampleResponse.json();
@@ -290,6 +314,58 @@ test('le serveur expose l’exemple, la validation et l’aperçu', async () => 
     assert.equal(refused.status, 422);
     assert.ok(refusedBody.errors.length > 0);
   } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
+});
+
+test('la concurrence PDF renvoie 503 quand le slot est saturé', async () => {
+  const previous = process.env.PDF_MAX_CONCURRENT;
+  process.env.PDF_MAX_CONCURRENT = '1';
+
+  let release;
+  const hold = new Promise((resolve) => {
+    release = resolve;
+  });
+  const server = createServer({
+    buildPdf: async () => {
+      await hold;
+      return Buffer.from('%PDF-test');
+    },
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const body = JSON.stringify({ data: example, lang: 'fr' });
+
+  try {
+    const first = fetch(`${base}/api/pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+    for (let i = 0; i < 50; i += 1) {
+      const snap = await (await fetch(`${base}/api/health`)).json();
+      if (snap.pdf.active >= 1) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+
+    const busy = await fetch(`${base}/api/pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+    assert.equal(busy.status, 503);
+    assert.equal(busy.headers.get('retry-after'), '5');
+    const busyBody = await busy.json();
+    assert.equal(busyBody.code, 'pdf-busy');
+
+    release();
+    const firstResponse = await first;
+    assert.equal(firstResponse.status, 200);
+    assert.equal((await firstResponse.arrayBuffer()).byteLength > 0, true);
+  } finally {
+    if (previous === undefined) delete process.env.PDF_MAX_CONCURRENT;
+    else process.env.PDF_MAX_CONCURRENT = previous;
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }
 });
