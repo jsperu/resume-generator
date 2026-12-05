@@ -6,7 +6,7 @@ test('la landing Fil expose les CTA app et releases', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 1, name: 'Remonte le fil de ta carrière, construit un CV parfait.' })).toBeVisible()
   await expect(page.getByText('ATS ready · IA optimisée · Données locales')).toBeVisible()
-  await expect(page.getByRole('img', { name: 'Maquette Fil : hero et aperçu de CV' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Maquette Fil : éditeur et aperçu de CV' })).toBeVisible()
 
   const releases = page.getByRole('link', { name: 'Téléchargements' })
   await expect(releases).toHaveAttribute('href', 'https://github.com/jsperu/resume-generator/releases')
