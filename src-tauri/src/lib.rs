@@ -98,6 +98,19 @@ fn resolve_node_bin() -> Result<PathBuf, String> {
   ))
 }
 
+fn support_dir() -> PathBuf {
+  let home = std::env::var_os("HOME")
+    .map(PathBuf::from)
+    .unwrap_or_else(|| PathBuf::from("."));
+  home
+    .join("Library/Application Support")
+    .join(LOG_DIR_NAME)
+}
+
+fn project_root_config_path() -> PathBuf {
+  support_dir().join("project-root")
+}
+
 fn project_root_from_build() -> PathBuf {
   PathBuf::from(env!("RG_PROJECT_ROOT"))
 }
@@ -106,15 +119,45 @@ fn node_modules_from_build() -> PathBuf {
   PathBuf::from(env!("RG_NODE_MODULES"))
 }
 
+/// Ordre : `RESUME_GENERATOR_ROOT` → fichier Application Support → chemin figé au build.
+fn resolve_project_root() -> PathBuf {
+  if let Ok(from_env) = std::env::var("RESUME_GENERATOR_ROOT") {
+    let trimmed = from_env.trim();
+    if !trimmed.is_empty() {
+      return PathBuf::from(trimmed);
+    }
+  }
+
+  let config = project_root_config_path();
+  if let Ok(contents) = fs::read_to_string(&config) {
+    let trimmed = contents.trim();
+    if !trimmed.is_empty() {
+      return PathBuf::from(trimmed);
+    }
+  }
+
+  project_root_from_build()
+}
+
+fn resolve_node_modules(root: &Path) -> PathBuf {
+  let local = root.join("node_modules");
+  if local.is_dir() {
+    return local;
+  }
+  node_modules_from_build()
+}
+
 fn validate_project_root(root: &Path) -> Result<(), String> {
   let script = root.join("scripts/desktop-sidecar.js");
   let server = root.join("server/index.js");
   let dist = root.join("app/dist/index.html");
   let modules = root.join("node_modules");
+  let config = project_root_config_path();
   if !script.is_file() {
     return Err(format!(
-      "Sidecar introuvable : {}.\nLe .app pointe vers le checkout utilisé au `tauri build` (chemin absolu). Si le dépôt a été déplacé ou nettoyé, reconstruisez : npm run tauri:build.\nJournal : {}",
+      "Sidecar introuvable : {}.\nLe .app a besoin du checkout local (pas encore embarqué).\n1. Clonez le dépôt et : npm ci && npm run app:build\n2. Écrivez le chemin absolu dans :\n   {}\n   (ou exportez RESUME_GENERATOR_ROOT)\n3. Relancez Fil.\nJournal : {}",
       script.display(),
+      config.display(),
       log_path().display()
     ));
   }
@@ -181,12 +224,13 @@ fn child_env_path() -> String {
 }
 
 fn spawn_sidecar() -> Result<Child, String> {
-  let project_root = project_root_from_build();
-  let node_modules = node_modules_from_build();
+  let project_root = resolve_project_root();
+  let node_modules = resolve_node_modules(&project_root);
   append_log(&format!(
-    "[tauri] démarrage sidecar root={} node_modules={}",
+    "[tauri] démarrage sidecar root={} node_modules={} (config={})",
     project_root.display(),
-    node_modules.display()
+    node_modules.display(),
+    project_root_config_path().display()
   ));
 
   validate_project_root(&project_root)?;
@@ -288,11 +332,11 @@ h1{{font-size:1.35rem}}
 <li>Activity Monitor → quitter <em>Fil</em> et tout <em>node</em> lié.</li>
 <li><code>lsof -i :{SIDECAR_PORT}</code> puis tuer le PID fantôme si besoin.</li>
 <li>Vérifier Node&nbsp;: <code>/opt/homebrew/bin/node -v</code> ou <code>/usr/local/bin/node -v</code>.</li>
-<li>Depuis le dépôt utilisé au build&nbsp;: <code>npm ci &amp;&amp; npm run app:build &amp;&amp; npm run tauri:build</code> puis réinstaller le .app.</li>
+<li>Préparer le checkout&nbsp;: <code>npm ci &amp;&amp; npm run app:build</code> puis écrire le chemin absolu du dépôt dans <code>~/Library/Application Support/com.jsperu.resume-generator/project-root</code>.</li>
 <li>Test&nbsp;: <code>curl -s http://127.0.0.1:{SIDECAR_PORT}/api/health</code> après relance.</li>
 </ol>
 <p>Journal&nbsp;: <code>{log}</code></p>
-<p>Le .app actuel n’embarque pas Node ni le checkout&nbsp;: il dépend du chemin absolu figé à la compilation et de Node système (souvent absent du PATH Finder).</p>
+<p>Le .app actuel n’embarque pas Node ni le checkout&nbsp;: DMG CI / release + Node système + chemin local (voir <code>docs/fil-macos-dmg.md</code>).</p>
 </body></html>"#
   );
   if let Ok(parsed) = Url::parse(&html) {
