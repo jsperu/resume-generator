@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.19.0](https://github.com/jsperu/resume-generator/compare/v2.18.0...v2.19.0) (2026-12-06)
+
+### Features
+
+* embarquer node et le serveur dans fil.app ([#62](https://github.com/jsperu/resume-generator/issues/62)) ([074bc9a](https://github.com/jsperu/resume-generator/commit/074bc9a52293aae719b4ada76f8e69ddeab52c3f))
+
 ## [2.18.0](https://github.com/jsperu/resume-generator/compare/v2.17.1...v2.18.0) (2026-12-06)
 
 ### Features
