@@ -1,0 +1,141 @@
+name: desktop-macos
+
+# Build Fil (Tauri) on macOS: DMG + .app zip.
+# - workflow_dispatch → artifact (and optional draft release) for PO testing ASAP
+# - release published → attach assets to that GitHub Release
+on:
+  workflow_dispatch:
+    inputs:
+      draft_release:
+        description: "Créer/mettre à jour une draft release fil-desktop-test avec le DMG"
+        type: boolean
+        default: true
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-macos-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+
+      - name: Installer Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Installer les dépendances Node
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          npm ci
+          npm ci --prefix app
+          npx playwright install chromium
+
+      - name: Aligner la version Tauri sur package.json
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const confPath = 'src-tauri/tauri.conf.json';
+          const conf = JSON.parse(fs.readFileSync(confPath, 'utf8'));
+          conf.version = pkg.version;
+          fs.writeFileSync(confPath, `${JSON.stringify(conf, null, 2)}\n`);
+          const cargoPath = 'src-tauri/Cargo.toml';
+          const cargo = fs.readFileSync(cargoPath, 'utf8').replace(
+            /^version = "[^"]+"/m,
+            `version = "${pkg.version}"`
+          );
+          fs.writeFileSync(cargoPath, cargo);
+          console.log(`Tauri version → ${pkg.version}`);
+          EOF
+
+      - name: Build DMG / .app
+        run: npm run tauri:build
+
+      - name: Collecter les artefacts
+        run: |
+          set -euo pipefail
+          mkdir -p dist-desktop
+          shopt -s nullglob
+          dmgs=(src-tauri/target/release/bundle/dmg/*.dmg)
+          if [[ ${#dmgs[@]} -eq 0 ]]; then
+            echo "Aucun .dmg trouvé sous src-tauri/target/release/bundle/dmg/" >&2
+            find src-tauri/target/release/bundle -maxdepth 3 -print >&2 || true
+            exit 1
+          fi
+          cp -v "${dmgs[@]}" dist-desktop/
+
+          apps=(src-tauri/target/release/bundle/macos/*.app)
+          if [[ ${#apps[@]} -gt 0 ]]; then
+            ditto -c -k --keepParent "${apps[0]}" "dist-desktop/Fil.app.zip"
+          fi
+
+          ls -lah dist-desktop
+
+      - name: Uploader l’artifact Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: fil-macos-dmg
+          path: dist-desktop/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attacher à la release GitHub
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-desktop/*
+          fail_on_unmatched_files: true
+
+      - name: Draft release de test (workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.draft_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="fil-desktop-test"
+          TITLE="Fil macOS — build de test (DMG)"
+          NOTES="$(cat <<'MD'
+          ## DMG de test (hors semantic-release)
+
+          Artefacts produits par le workflow **desktop-macos** (`workflow_dispatch`).
+
+          - Unsigned (Gatekeeper : clic droit → Ouvrir la première fois).
+          - Empilé sur le correctif sidecar **FIL-18** / PR associée quand ce workflow part de cette branche.
+          - Le `.app` n’embarque pas encore Node ni le checkout : après installation, pointez le dépôt local (voir `docs/fil-macos-dmg.md`).
+
+          Téléchargez le **`.dmg`** ci-dessous (ou `Fil.app.zip`).
+          MD
+          )"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-desktop/* --clobber
+            gh release edit "$TAG" --draft=true --title "$TITLE" --notes "$NOTES" --target "${{ github.sha }}"
+          else
+            gh release create "$TAG" dist-desktop/* \
+              --draft \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --target "${{ github.sha }}"
+          fi
+          echo "Draft release: https://github.com/${{ github.repository }}/releases/tag/${TAG}"

@@ -52,6 +52,8 @@ npm run tauri:dev    # développement
 npm run tauri:build  # .app / DMG
 ```
 
+DMG de test (Actions / draft release) : voir [`docs/fil-macos-dmg.md`](docs/fil-macos-dmg.md).
+
 ## CLI (PDF)
 
 ```bash
