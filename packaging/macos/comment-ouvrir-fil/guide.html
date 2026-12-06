@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Comment ouvrir Fil</title>
+  <style>
+    :root {
+      --encre: #1c1b22;
+      --papier: #f2f2f4;
+      --vermillon: #ff4f2e;
+      --graphite: #5c5a66;
+      --panel: #e8e8ec;
+      --lin: #d0d0d6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+      color: var(--encre);
+      background:
+        radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--panel) 80%, transparent), transparent 55%),
+        radial-gradient(ellipse at 90% 10%, color-mix(in srgb, #fff 70%, transparent), transparent 45%),
+        var(--papier);
+    }
+    .wrap {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 3.5rem;
+    }
+    header {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .brand img.icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 10px 28px -18px rgba(28, 27, 34, 0.55);
+    }
+    .brand img.lockup {
+      height: 44px;
+      width: auto;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.35rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      font-weight: 650;
+    }
+    .lede {
+      margin: 0.35rem 0 0;
+      max-width: 36rem;
+      color: var(--graphite);
+      font-size: 1.05rem;
+      line-height: 1.5;
+    }
+    .steps {
+      display: grid;
+      gap: 1.1rem;
+    }
+    .step {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1rem 1.15rem;
+      align-items: start;
+      padding: 1.15rem 1.2rem 1.25rem;
+      background: #fff;
+      border: 1px solid color-mix(in srgb, var(--encre) 8%, transparent);
+      border-radius: 14px;
+      box-shadow: 0 18px 40px -32px rgba(28, 27, 34, 0.45);
+    }
+    @media (min-width: 720px) {
+      .step {
+        grid-template-columns: auto 1fr minmax(11rem, 14rem);
+        align-items: center;
+      }
+    }
+    .num {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--vermillon);
+    }
+    .copy h2 {
+      margin: 0.1rem 0 0.35rem;
+      font-size: 1.12rem;
+      letter-spacing: -0.02em;
+    }
+    .copy p {
+      margin: 0;
+      color: var(--graphite);
+      line-height: 1.45;
+      font-size: 0.98rem;
+    }
+    .viz {
+      grid-column: 1 / -1;
+      justify-self: stretch;
+      background: var(--papier);
+      border-radius: 12px;
+      border: 1px solid var(--lin);
+      min-height: 9.5rem;
+      display: grid;
+      place-items: center;
+      padding: 0.75rem;
+      overflow: hidden;
+    }
+    @media (min-width: 720px) {
+      .viz {
+        grid-column: auto;
+        min-height: 8.5rem;
+      }
+    }
+    .viz svg { width: 100%; max-width: 220px; height: auto; display: block; }
+    .tip {
+      margin-top: 1.5rem;
+      padding: 1rem 1.15rem;
+      border-left: 3px solid var(--vermillon);
+      background: color-mix(in srgb, var(--vermillon) 8%, #fff);
+      border-radius: 0 10px 10px 0;
+      color: var(--encre);
+      line-height: 1.45;
+    }
+    .tip strong { color: var(--vermillon); }
+    footer {
+      margin-top: 2rem;
+      color: var(--graphite);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <img class="icon" src="fil-icon-128.png" width="128" height="128" alt="" />
+        <img class="lockup" src="lockup.svg" width="388" height="230" alt="Fil" />
+      </div>
+      <div>
+        <h1>Comment ouvrir Fil</h1>
+        <p class="lede">
+          macOS demande une confirmation la première fois. Pas besoin de Terminal&nbsp;:
+          suivez les trois étapes ci-dessous.
+        </p>
+      </div>
+    </header>
+
+    <div class="steps" role="list">
+      <article class="step" role="listitem">
+        <div class="num" aria-hidden="true">1</div>
+        <div class="copy">
+          <h2>Glissez Fil dans Applications</h2>
+          <p>Ouvrez le disque Fil, puis glissez l’icône <strong>Fil</strong> vers le dossier <strong>Applications</strong>.</p>
+        </div>
+        <div class="viz" aria-hidden="true">
+          <svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="28" width="70" height="64" rx="10" fill="#fff" stroke="#1c1b22" stroke-width="2"/>
+            <path d="M28 44 H52 V50 H28 V56 H56 V62 H28 V68 H42" fill="none" stroke="#1c1b22" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="48" cy="68" r="2.2" fill="#ff4f2e"/>
+            <text x="47" y="102" text-anchor="middle" font-size="11" fill="#5c5a66" font-family="sans-serif">Fil</text>
+            <path d="M92 60 H128" stroke="#ff4f2e" stroke-width="3" stroke-linecap="round"/>
+            <path d="M120 52 L132 60 L120 68" fill="none" stroke="#ff4f2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="140" y="28" width="68" height="64" rx="10" fill="#e8e8ec" stroke="#1c1b22" stroke-width="2"/>
+            <text x="174" y="64" text-anchor="middle" font-size="12" fill="#1c1b22" font-family="sans-serif">Applications</text>
+          </svg>
+        </div>
+      </article>
+
+      <article class="step" role="listitem">
+        <div class="num" aria-hidden="true">2</div>
+        <div class="copy">
+          <h2>Clic droit sur Fil → Ouvrir</h2>
+          <p>Dans <strong>Applications</strong>, faites un <strong>clic droit</strong> (ou Ctrl-clic) sur Fil, puis choisissez <strong>Ouvrir</strong>.</p>
+        </div>
+        <div class="viz" aria-hidden="true">
+          <svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg">
+            <rect x="24" y="22" width="58" height="54" rx="10" fill="#fff" stroke="#1c1b22" stroke-width="2"/>
+            <path d="M38 36 H56 V41 H38 V46 H58 V51 H38 V56 H48" fill="none" stroke="#1c1b22" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="52" cy="56" r="1.8" fill="#ff4f2e"/>
+            <g transform="translate(78,34)">
+              <rect width="110" height="72" rx="8" fill="#fff" stroke="#1c1b22" stroke-width="2"/>
+              <text x="14" y="22" font-size="12" fill="#5c5a66" font-family="sans-serif">Ouvrir</text>
+              <rect x="6" y="8" width="98" height="22" rx="5" fill="#ff4f2e"/>
+              <text x="14" y="23" font-size="12" fill="#fff" font-family="sans-serif" font-weight="600">Ouvrir</text>
+              <text x="14" y="46" font-size="12" fill="#5c5a66" font-family="sans-serif">Déplacer dans…</text>
+              <text x="14" y="64" font-size="12" fill="#5c5a66" font-family="sans-serif">Afficher les infos</text>
+            </g>
+            <circle cx="70" cy="70" r="10" fill="#1c1b22"/>
+            <path d="M66 66 L74 74 M74 66 L66 74" stroke="#fff" stroke-width="0" />
+            <path d="M67 68 h6 v8 h-2 v-6 h-4 z" fill="#fff"/>
+            <text x="70" y="108" text-anchor="middle" font-size="10" fill="#5c5a66" font-family="sans-serif">clic droit</text>
+          </svg>
+        </div>
+      </article>
+
+      <article class="step" role="listitem">
+        <div class="num" aria-hidden="true">3</div>
+        <div class="copy">
+          <h2>Confirmez avec Ouvrir</h2>
+          <p>Une fenêtre apparaît. Cliquez encore sur <strong>Ouvrir</strong>. Ensuite, un double-clic suffira.</p>
+        </div>
+        <div class="viz" aria-hidden="true">
+          <svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg">
+            <rect x="28" y="18" width="164" height="84" rx="12" fill="#fff" stroke="#1c1b22" stroke-width="2"/>
+            <circle cx="56" cy="44" r="14" fill="#e8e8ec"/>
+            <path d="M48 38 H62 V42 H48 V46 H64 V50 H48 V54 H56" fill="none" stroke="#1c1b22" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="60" cy="54" r="1.6" fill="#ff4f2e"/>
+            <text x="80" y="40" font-size="11" fill="#1c1b22" font-family="sans-serif" font-weight="600">Ouvrir « Fil » ?</text>
+            <text x="80" y="56" font-size="10" fill="#5c5a66" font-family="sans-serif">macOS demande une</text>
+            <text x="80" y="68" font-size="10" fill="#5c5a66" font-family="sans-serif">confirmation.</text>
+            <rect x="98" y="78" width="40" height="16" rx="4" fill="#e8e8ec"/>
+            <text x="118" y="89" text-anchor="middle" font-size="9" fill="#5c5a66" font-family="sans-serif">Annuler</text>
+            <rect x="144" y="78" width="40" height="16" rx="4" fill="#ff4f2e"/>
+            <text x="164" y="89" text-anchor="middle" font-size="9" fill="#fff" font-family="sans-serif" font-weight="600">Ouvrir</text>
+          </svg>
+        </div>
+      </article>
+    </div>
+
+    <p class="tip">
+      Si macOS dit que Fil est <strong>endommagé</strong> : ne double-cliquez pas.
+      Recommencez uniquement l’étape&nbsp;2 — <strong>clic droit → Ouvrir</strong>.
+    </p>
+
+    <footer>Guide Fil — sans Terminal, sans compte Apple.</footer>
+  </div>
+</body>
+</html>

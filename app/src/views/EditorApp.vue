@@ -6,9 +6,11 @@ import CvTitle from '@/components/CvTitle.vue'
 import FilLoader from '@/components/FilLoader.vue'
 import BannerBar from '@/components/BannerBar.vue'
 import EditorPane from '@/components/EditorPane.vue'
+import GatekeeperHelpDialog from '@/components/GatekeeperHelpDialog.vue'
 import PreviewPane from '@/components/PreviewPane.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import WelcomeScreen from '@/components/WelcomeScreen.vue'
+import { isTauriShell } from '@/platform'
 import {
   ResizableHandle,
   ResizablePanel,
@@ -25,11 +27,14 @@ const store = useResumeStore()
 const t = useUi()
 const { show } = useBanner()
 const ready = ref(false)
+const gatekeeperHelpOpen = ref(false)
 const preview = ref<{ printPreview: () => boolean } | null>(null)
 const titleBar = ref<{ focus: () => void } | null>(null)
 provide('focusCvTitle', () => titleBar.value?.focus())
 const { screen, showWelcome, showEditor: openEditor } = useScreen()
 const { desktop, mobilePane, navPanel } = useShell()
+
+const GATEKEEPER_HELP_KEY = 'fil.gatekeeper-help.seen'
 
 provide('printPreview', () => preview.value?.printPreview() ?? false)
 
@@ -59,7 +64,16 @@ onMounted(async () => {
   }
   store.enablePreview()
   ready.value = true
+  if (isTauriShell() && !localStorage.getItem(GATEKEEPER_HELP_KEY)) {
+    gatekeeperHelpOpen.value = true
+  }
   window.addEventListener('keydown', onKey)
+})
+
+watch(gatekeeperHelpOpen, (open) => {
+  if (!open && isTauriShell()) {
+    localStorage.setItem(GATEKEEPER_HELP_KEY, '1')
+  }
 })
 
 onUnmounted(() => window.removeEventListener('keydown', onKey))
@@ -94,6 +108,7 @@ function showPreviewPane() {
 
 <template>
   <div class="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+    <GatekeeperHelpDialog v-model:open="gatekeeperHelpOpen" />
     <div v-if="!ready" class="grid h-full place-items-center">
       <FilLoader :label="t.loading" />
     </div>

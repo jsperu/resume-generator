@@ -3,6 +3,10 @@ name: desktop-macos
 # Build Fil (Tauri) on macOS: DMG + .app zip.
 # - workflow_dispatch → artifact (and optional draft release) for PO testing ASAP
 # - release published → attach assets to that GitHub Release
+#
+# Signature / notarisation (optionnel) : si les secrets APPLE_* sont présents,
+# Tauri signe + notarise. Sinon : codesign ad-hoc post-build (voir docs/fil-macos-dmg.md).
+# desktop:prepare (beforeBuildCommand) embarque Node + serveur + Chromium dans Resources.
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +27,16 @@ concurrency:
 jobs:
   build-macos:
     runs-on: macos-latest
+    env:
+      # Passés au job pour détection « secrets présents » + tauri build.
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      # Mot de passe d’app spécifique Apple (notarisation). Alias Tauri : APPLE_PASSWORD.
+      APPLE_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -69,30 +83,43 @@ jobs:
           console.log(`Tauri version → ${pkg.version}`);
           EOF
 
-      # desktop:prepare (beforeBuildCommand) embarque Node + serveur + Chromium dans Resources.
-      # Compatible avec #61 (Gatekeeper / codesign) : ne pas réécrire la collecte ici.
+      - name: Importer le certificat Apple (si secrets présents)
+        if: ${{ env.APPLE_CERTIFICATE != '' && env.APPLE_CERTIFICATE_PASSWORD != '' }}
+        run: |
+          set -euo pipefail
+          CERT_PATH="$RUNNER_TEMP/apple-certificate.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/fil-build.keychain-db"
+          # Mot de passe keychain : secret dédié, sinon dérivé éphémère (CI only).
+          KC_PASS="${KEYCHAIN_PASSWORD:-$(openssl rand -base64 32)}"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" -A \
+            -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KC_PASS" "$KEYCHAIN_PATH"
+          echo "Certificat importé dans $KEYCHAIN_PATH"
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH" || true
+
+      - name: Annoncer le mode de signature
+        run: |
+          if [[ -n "${APPLE_CERTIFICATE:-}" && -n "${APPLE_SIGNING_IDENTITY:-}" && -n "${APPLE_ID:-}" && -n "${APPLE_PASSWORD:-}" && -n "${APPLE_TEAM_ID:-}" ]]; then
+            echo "Mode: Developer ID + notarisation Tauri (secrets APPLE_* complets)."
+          elif [[ -n "${APPLE_CERTIFICATE:-}" && -n "${APPLE_SIGNING_IDENTITY:-}" ]]; then
+            echo "Mode: signature Developer ID (notarisation incomplète — vérifier APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID)."
+          else
+            echo "Mode: unsigned → codesign ad-hoc après build (utilisateurs : clic droit → Ouvrir dans le Finder)."
+          fi
+
       - name: Build DMG / .app
         run: npm run tauri:build
 
-      - name: Collecter les artefacts
+      - name: Préparer artefacts (ad-hoc si besoin)
         run: |
-          set -euo pipefail
-          mkdir -p dist-desktop
-          shopt -s nullglob
-          dmgs=(src-tauri/target/release/bundle/dmg/*.dmg)
-          if [[ ${#dmgs[@]} -eq 0 ]]; then
-            echo "Aucun .dmg trouvé sous src-tauri/target/release/bundle/dmg/" >&2
-            find src-tauri/target/release/bundle -maxdepth 3 -print >&2 || true
-            exit 1
-          fi
-          cp -v "${dmgs[@]}" dist-desktop/
-
-          apps=(src-tauri/target/release/bundle/macos/*.app)
-          if [[ ${#apps[@]} -gt 0 ]]; then
-            ditto -c -k --keepParent "${apps[0]}" "dist-desktop/Fil.app.zip"
-          fi
-
-          ls -lah dist-desktop
+          chmod +x scripts/macos-prepare-desktop-artifacts.sh
+          scripts/macos-prepare-desktop-artifacts.sh
 
       - name: Uploader l’artifact Actions
         uses: actions/upload-artifact@v4
@@ -106,7 +133,10 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist-desktop/*
+          files: |
+            dist-desktop/*.dmg
+            dist-desktop/*.zip
+            dist-desktop/BUILD_NOTES.txt
           fail_on_unmatched_files: true
 
       - name: Draft release de test (workflow_dispatch)
@@ -120,20 +150,29 @@ jobs:
           NOTES="$(cat <<'MD'
           ## DMG de test (hors semantic-release)
 
-          Artefacts produits par le workflow **desktop-macos** (`workflow_dispatch`).
+          Artefacts du workflow **desktop-macos** (`workflow_dispatch`).
 
-          - Première ouverture : double-clic ou clic droit → Ouvrir (signature / notarisation : PR #61).
-          - **Node + serveur Fil + Chromium Playwright sont embarqués** dans `Fil.app/Contents/Resources/runtime` — pas de checkout local ni `project-root` requis.
+          ### Installation (sans Terminal)
 
-          Téléchargez le **`.dmg`** ci-dessous (ou `Fil.app.zip`).
+          1. Ouvrir le `.dmg`.
+          2. Ouvrir **Comment ouvrir Fil** (logo Fil) — guide illustré.
+          3. Glisser **Fil** dans Applications, puis **clic droit → Ouvrir → Ouvrir**.
+
+          Si macOS parle d’app « endommagée », recommencer uniquement le clic droit → Ouvrir (ou rouvrir le guide).
+
+          **Node + serveur Fil + Chromium Playwright sont embarqués** dans `Fil.app/Contents/Resources/runtime` — pas de checkout local ni `project-root` requis.
+
+          Voir `docs/fil-macos-dmg.md`. Les secrets `APPLE_*` restent optionnels.
           MD
           )"
 
+          shopt -s nullglob
+          FILES=(dist-desktop/*.dmg dist-desktop/*.zip dist-desktop/BUILD_NOTES.txt)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist-desktop/* --clobber
+            gh release upload "$TAG" "${FILES[@]}" --clobber
             gh release edit "$TAG" --draft=true --title "$TITLE" --notes "$NOTES" --target "${{ github.sha }}"
           else
-            gh release create "$TAG" dist-desktop/* \
+            gh release create "$TAG" "${FILES[@]}" \
               --draft \
               --title "$TITLE" \
               --notes "$NOTES" \
