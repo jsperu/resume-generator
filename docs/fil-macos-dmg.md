@@ -3,14 +3,13 @@
 ## Pour tout le monde (sans Terminal)
 
 1. Téléchargez le fichier **`.dmg`** (lien de téléchargement ou release GitHub).
-2. Ouvrez le `.dmg` (double-clic), puis glissez **Fil** dans le dossier **Applications**.
-3. Dans le Finder, allez dans **Applications**.
-4. **Clic droit** (ou Ctrl-clic) sur **Fil** → **Ouvrir**.
-5. Dans la fenêtre qui s’affiche, cliquez **Ouvrir** pour confirmer.
+2. Ouvrez le `.dmg` (double-clic).
+3. Sur le disque, ouvrez **Comment ouvrir Fil** (même logo Fil) : guide illustré en français.
+4. Glissez **Fil** dans **Applications**, puis suivez le guide : **clic droit → Ouvrir → Ouvrir**.
 
 C’est tout. Au prochain lancement, un double-clic suffit en général.
 
-Si macOS affiche un message du type « endommagé » ou propose d’éjecter le disque : recommencez l’étape 4 (**clic droit → Ouvrir**), sans passer par le double-clic la première fois.
+Si macOS affiche un message du type « endommagé » : n’utilisez pas le double-clic — uniquement **clic droit → Ouvrir**, ou rouvrez **Comment ouvrir Fil**.
 
 Fil est **autonome** : Node, le serveur et Chromium Playwright sont déjà dans l’app. Aucun checkout git ni fichier `project-root` n’est requis.
 

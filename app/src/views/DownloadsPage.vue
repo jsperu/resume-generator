@@ -107,6 +107,43 @@ onMounted(() => {
             <span>{{ step }}</span>
           </li>
         </ol>
+
+        <h3 class="mt-10 text-[1.05rem] font-semibold tracking-[-0.02em]">{{ t.downloads.visualGuideTitle }}</h3>
+        <div
+          class="mt-4 grid gap-3 sm:grid-cols-3"
+          data-testid="downloads-gatekeeper-visual"
+          aria-hidden="true"
+        >
+          <div
+            v-for="(label, index) in t.downloads.visualLabels"
+            :key="label"
+            class="rounded-xl border border-[var(--fil-landing-line)] bg-[var(--fil-landing-panel)] p-4 dark:border-[var(--fil-nuit)] dark:bg-[var(--fil-nuit)]"
+          >
+            <span class="font-mono text-[0.7rem] text-[var(--fil-vermillon)]">{{ index + 1 }}</span>
+            <div class="mt-3 flex h-20 items-center justify-center">
+              <svg v-if="index === 0" viewBox="0 0 120 64" class="h-16 w-full text-[var(--fil-encre)] dark:text-[var(--fil-papier)]">
+                <rect x="8" y="10" width="36" height="34" rx="7" fill="currentColor" opacity="0.08" stroke="currentColor" stroke-width="1.5" />
+                <path d="M18 20 H34 V24 H18 V28 H36 V32 H18 V36 H28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <circle cx="30" cy="36" r="1.5" fill="var(--fil-vermillon)" />
+                <path d="M52 28 H70" stroke="var(--fil-vermillon)" stroke-width="2.5" stroke-linecap="round" />
+                <path d="M64 22 L72 28 L64 34" fill="none" stroke="var(--fil-vermillon)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                <rect x="78" y="10" width="36" height="34" rx="7" fill="currentColor" opacity="0.08" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <svg v-else-if="index === 1" viewBox="0 0 120 64" class="h-16 w-full">
+                <rect x="8" y="8" width="32" height="30" rx="6" fill="var(--fil-papier)" stroke="var(--fil-encre)" stroke-width="1.5" class="dark:fill-[var(--fil-encre)] dark:stroke-[var(--fil-papier)]" />
+                <rect x="48" y="10" width="64" height="42" rx="6" fill="white" stroke="var(--fil-encre)" stroke-width="1.5" class="dark:fill-[var(--fil-encre)] dark:stroke-[var(--fil-papier)]" />
+                <rect x="52" y="14" width="56" height="12" rx="3" fill="var(--fil-vermillon)" />
+                <text x="80" y="22.5" text-anchor="middle" font-size="7" fill="#fff" font-family="sans-serif" font-weight="600">Ouvrir</text>
+              </svg>
+              <svg v-else viewBox="0 0 120 64" class="h-16 w-full">
+                <rect x="16" y="10" width="88" height="44" rx="8" fill="white" stroke="var(--fil-encre)" stroke-width="1.5" class="dark:fill-[var(--fil-encre)] dark:stroke-[var(--fil-papier)]" />
+                <rect x="70" y="36" width="26" height="10" rx="3" fill="var(--fil-vermillon)" />
+                <text x="83" y="43.5" text-anchor="middle" font-size="6" fill="#fff" font-family="sans-serif" font-weight="600">Ouvrir</text>
+              </svg>
+            </div>
+            <p class="mt-2 text-center text-sm text-[var(--fil-graphite)] dark:text-[var(--fil-lin)]">{{ label }}</p>
+          </div>
+        </div>
       </section>
 
       <section class="mt-12 rounded-sm bg-[var(--fil-landing-panel)] px-6 py-7 dark:bg-[var(--fil-nuit)]">

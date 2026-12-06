@@ -154,14 +154,15 @@ jobs:
 
           ### Installation (sans Terminal)
 
-          1. Ouvrir le `.dmg`, glisser **Fil** dans Applications.
-          2. Dans le Finder : **clic droit** sur Fil → **Ouvrir** → confirmer.
+          1. Ouvrir le `.dmg`.
+          2. Ouvrir **Comment ouvrir Fil** (logo Fil) — guide illustré.
+          3. Glisser **Fil** dans Applications, puis **clic droit → Ouvrir → Ouvrir**.
 
-          Si macOS parle d’app « endommagée », recommencer uniquement l’étape 2 (pas de double-clic la première fois).
+          Si macOS parle d’app « endommagée », recommencer uniquement le clic droit → Ouvrir (ou rouvrir le guide).
 
           **Node + serveur Fil + Chromium Playwright sont embarqués** dans `Fil.app/Contents/Resources/runtime` — pas de checkout local ni `project-root` requis.
 
-          Voir `docs/fil-macos-dmg.md`. Les secrets `APPLE_*` restent optionnels (pas de compte Developer requis pour tester).
+          Voir `docs/fil-macos-dmg.md`. Les secrets `APPLE_*` restent optionnels.
           MD
           )"
 

@@ -63,6 +63,27 @@ export const messages = {
       webTitle: 'Pas de Mac sous la main ?',
       webBody: 'L’éditeur web est prêt maintenant. Le code source reste sur GitHub.',
       backHome: 'Retour à l’accueil',
+      visualGuideTitle: 'En images',
+      visualLabels: ['Glisser Fil', 'Clic droit → Ouvrir', 'Confirmer Ouvrir'],
+    },
+    gatekeeperHelp: {
+      title: 'Premier lancement sur Mac',
+      body: 'macOS demande une confirmation. Sur le DMG, ouvrez aussi « Comment ouvrir Fil » (icône Fil) pour le guide illustré.',
+      dismiss: 'Compris',
+      steps: [
+        {
+          title: 'Glissez Fil dans Applications',
+          body: 'Ouvrez le fichier .dmg, puis glissez Fil vers le dossier Applications.',
+        },
+        {
+          title: 'Clic droit → Ouvrir',
+          body: 'Dans Applications, clic droit (ou Ctrl-clic) sur Fil, puis choisissez Ouvrir.',
+        },
+        {
+          title: 'Confirmez avec Ouvrir',
+          body: 'Dans la fenêtre macOS, cliquez encore sur Ouvrir. Ensuite un double-clic suffira.',
+        },
+      ],
     },
     site: {
       navDocs: 'Docs',
@@ -467,6 +488,27 @@ export const messages = {
       webTitle: 'No Mac handy?',
       webBody: 'The web editor is ready now. Source code stays on GitHub.',
       backHome: 'Back home',
+      visualGuideTitle: 'Visual guide',
+      visualLabels: ['Drag Fil', 'Right-click → Open', 'Confirm Open'],
+    },
+    gatekeeperHelp: {
+      title: 'First launch on Mac',
+      body: 'macOS asks for a confirmation. On the DMG, open “Comment ouvrir Fil” (Fil icon) for the illustrated guide.',
+      dismiss: 'Got it',
+      steps: [
+        {
+          title: 'Drag Fil into Applications',
+          body: 'Open the .dmg, then drag Fil into the Applications folder.',
+        },
+        {
+          title: 'Right-click → Open',
+          body: 'In Applications, right-click (or Control-click) Fil, then choose Open.',
+        },
+        {
+          title: 'Confirm with Open',
+          body: 'In the macOS window, click Open again. After that, a double-click is enough.',
+        },
+      ],
     },
     site: {
       navDocs: 'Docs',
