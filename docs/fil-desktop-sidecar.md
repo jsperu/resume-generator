@@ -1,16 +1,14 @@
 # Fil desktop (macOS) — sidecar Node
 
-## Verdict (FIL-18)
+## Verdict
 
-Le `.app` / DMG **n’est pas autonome**. En release, Rust lance `node scripts/desktop-sidecar.js` contre le **chemin absolu du dépôt figé au `tauri build`** (`RG_PROJECT_ROOT`), port **`127.0.0.1:18787`** (pas 8787).
+Le DMG / `.app` **embarque** Node, le serveur Fil et Chromium Playwright sous :
 
-Après des semaines sans ouvrir Fil, l’échec « **127.0.0.1 n’autorise pas la connexion** » est en général un **bug de packaging / env local**, pas Coolify ni le chantier HOST (#46) :
+`Fil.app/Contents/Resources/runtime/`
 
-1. **Checkout déplacé / `node_modules` ou `app/dist` effacés** → le sidecar ne démarre plus.
-2. **Lancement depuis le Finder / Dock** → PATH sans Homebrew → `node` introuvable (avant le correctif de résolution explicite).
-3. **Process fantôme / sleep** → webview encore sur `http://127.0.0.1:18787` alors que Node est mort.
+En release, Rust lance `runtime/bin/node` → `scripts/desktop-sidecar.js` → écoute **`127.0.0.1:18787`**, puis navigue la webview vers cette URL.
 
-Ce n’est **pas** un incident réseau Chrome générique : la fenêtre charge volontairement l’URL du sidecar.
+`RESUME_GENERATOR_ROOT` et le fichier `project-root` (Application Support) restent des **overrides optionnels** (dev / debug). Ils ne sont **pas** requis pour un DMG installé.
 
 ## Ports
 
@@ -22,56 +20,45 @@ Ce n’est **pas** un incident réseau Chrome générique : la fenêtre charge v
 
 ## Journal
 
-Fichier (après correctif FIL-18) :
-
 `~/Library/Logs/com.jsperu.resume-generator/sidecar.log`
 
-Aussi : **Console.app** → filtrer `Fil` / `sidecar` (stderr si lancé hors Terminal).
+Aussi : **Console.app** → filtrer `Fil` / `sidecar`.
 
-## Récupération immédiate (DMG / .app)
+## Résolution du runtime (ordre)
+
+1. `RESUME_GENERATOR_ROOT` (override optionnel)
+2. **Bundle** `Contents/Resources/runtime` (chemin normal DMG)
+3. `~/Library/Application Support/com.jsperu.resume-generator/project-root` (optionnel)
+4. Chemin absolu figé au `tauri build` (`RG_PROJECT_ROOT`) — fallback checkout local
+
+Node : binaire embarqué `runtime/bin/node`, sinon Homebrew / PATH.
+
+## Build
 
 ```bash
-# 1. Tout couper
-killall Fil 2>/dev/null || true
-# Activity Monitor : quitter Fil + node suspects
-
-# 2. Port sidecar
-lsof -i :18787
-# si un PID traîne : kill <PID>
-
-# 3. Node visible hors Terminal (Homebrew Apple Silicon)
-/opt/homebrew/bin/node -v
-# Intel Homebrew :
-/usr/local/bin/node -v
-
-# 4. Pointer le checkout (obligatoire pour un DMG CI / chemin différent du build)
-mkdir -p "$HOME/Library/Application Support/com.jsperu.resume-generator"
-echo "/chemin/absolu/vers/resume-generator" > \
-  "$HOME/Library/Application Support/com.jsperu.resume-generator/project-root"
-# (alternative : export RESUME_GENERATOR_ROOT=... avant un lancement Terminal)
-
-# 5. Relancer
-open -a Fil
-sleep 2
-curl -s http://127.0.0.1:18787/api/health
-
-# 6. Si health échoue : préparer / reconstruire depuis le dépôt
-cd /chemin/vers/resume-generator
 npm ci
-npm run app:build
-# optionnel : npm run tauri:build puis réinstaller le DMG local
+npm ci --prefix app
+npm run tauri:build
+# beforeBuildCommand = npm run desktop:prepare
+# → app:build + scripts/prepare-desktop-runtime.sh
 ```
 
-Téléchargement DMG (Actions / draft release) : [`fil-macos-dmg.md`](fil-macos-dmg.md).
+Le script télécharge Node officiel (darwin arm64/x64), copie serveur/`app/dist`, installe Playwright Chromium dans `runtime/ms-playwright`.
 
-Usage quotidien sans piège PATH : `npm run tauri:dev` (ne dépend pas du sidecar release).
+## Récupération
 
-## Correctifs code (FIL-18)
+1. Quitter Fil (et tout process Node lié) via le Moniteur d’activité.
+2. Relancer Fil (double-clic, ou clic droit → Ouvrir).
+3. Journal : `~/Library/Logs/com.jsperu.resume-generator/sidecar.log`
 
-- Résolution de `node` via chemins Homebrew + `zsh -lc`.
-- Validation du checkout de build (`desktop-sidecar.js`, `app/dist`, `node_modules`).
-- Healthcheck **HTTP** `/api/health` (plus seulement TCP).
-- Journal fichier sous `Library/Logs/...`.
-- Page d’erreur dans la fenêtre au lieu d’un « connexion refusée » silencieux.
+Téléchargement DMG : [`fil-macos-dmg.md`](fil-macos-dmg.md).  
+Signature Developer ID : [#61](https://github.com/jsperu/resume-generator/pull/61).
 
-Limite restante : le `.app` dépend encore d’un checkout local + Node système jusqu’à un vrai embarquement des resources / runtime. Un DMG CI peut surcharger le chemin via `project-root` / `RESUME_GENERATOR_ROOT` (FIL-19).
+Usage quotidien sans sidecar release : `npm run tauri:dev`.
+
+## Limites restantes
+
+- DMG volumineux (Node + Playwright Chromium).
+- Build CI souvent **non notarié** jusqu’aux secrets Apple (#61) — ouvrir via double-clic / clic droit → Ouvrir.
+- Architecture : le Node embarqué suit l’arch du runner (`arm64` sur `macos-latest` GitHub) — pas de binaire universel pour l’instant.
+- `AI_MODE` défaut desktop = `local` (clés dans `~/.resume-generator/ai.json`).

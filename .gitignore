@@ -6,6 +6,9 @@ app/test-results/
 app/playwright-report/
 app/blob-report/
 
+# Runtime embarqué (généré par scripts/prepare-desktop-runtime.sh)
+src-tauri/resources/runtime/
+
 # Données personnelles et PDF générés
 data/
 output/
