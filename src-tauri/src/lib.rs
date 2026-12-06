@@ -47,8 +47,13 @@ fn runtime_info(state: State<'_, SidecarState>) -> RuntimeInfo {
 }
 
 fn log_path() -> PathBuf {
-  let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-  home.join("Library/Logs").join(LOG_DIR_NAME).join("sidecar.log")
+  let home = std::env::var_os("HOME")
+    .map(PathBuf::from)
+    .unwrap_or_else(|| PathBuf::from("."));
+  home
+    .join("Library/Logs")
+    .join(LOG_DIR_NAME)
+    .join("sidecar.log")
 }
 
 fn append_log(line: &str) {
@@ -60,42 +65,6 @@ fn append_log(line: &str) {
     let _ = writeln!(file, "{}", line);
   }
   eprintln!("{line}");
-}
-
-/// Finder/.app launches often lack Homebrew in PATH — look for Node explicitly.
-fn resolve_node_bin() -> Result<PathBuf, String> {
-  let candidates = [
-    "/opt/homebrew/bin/node",
-    "/usr/local/bin/node",
-    "/usr/bin/node",
-  ];
-  for candidate in candidates {
-    let path = PathBuf::from(candidate);
-    if path.is_file() {
-      return Ok(path);
-    }
-  }
-
-  // Login-shell `which` (nvm / asdf / fnm).
-  if let Ok(output) = Command::new("/bin/zsh")
-    .args(["-lc", "command -v node"])
-    .output()
-  {
-    if output.status.success() {
-      let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
-      if !text.is_empty() {
-        let path = PathBuf::from(&text);
-        if path.is_file() {
-          return Ok(path);
-        }
-      }
-    }
-  }
-
-  Err(format!(
-    "Node.js introuvable (PATH Finder trop minimal). Installez Node 18+ (Homebrew/nvm) puis relancez.\nJournal : {}",
-    log_path().display()
-  ))
 }
 
 fn support_dir() -> PathBuf {
@@ -115,49 +84,139 @@ fn project_root_from_build() -> PathBuf {
   PathBuf::from(env!("RG_PROJECT_ROOT"))
 }
 
-fn node_modules_from_build() -> PathBuf {
-  PathBuf::from(env!("RG_NODE_MODULES"))
+fn looks_like_runtime(root: &Path) -> bool {
+  root.join("scripts/desktop-sidecar.js").is_file()
+    && root.join("server/index.js").is_file()
+    && root.join("app/dist/index.html").is_file()
 }
 
-/// Ordre : `RESUME_GENERATOR_ROOT` → fichier Application Support → chemin figé au build.
-fn resolve_project_root() -> PathBuf {
+fn macos_resources_dir_from_exe() -> Option<PathBuf> {
+  let exe = std::env::current_exe().ok()?;
+  // …/Fil.app/Contents/MacOS/Fil → …/Contents/Resources
+  let macos_dir = exe.parent()?;
+  let contents_dir = macos_dir.parent()?;
+  Some(contents_dir.join("Resources"))
+}
+
+/// Runtime embarqué dans Contents/Resources (DMG autonome).
+fn bundled_runtime_root(app: &AppHandle) -> Option<PathBuf> {
+  let mut roots = Vec::new();
+  if let Ok(resource_dir) = app.path().resource_dir() {
+    roots.push(resource_dir);
+  }
+  if let Some(from_exe) = macos_resources_dir_from_exe() {
+    roots.push(from_exe);
+  }
+  for resource_dir in roots {
+    for candidate in [
+      resource_dir.join("runtime"),
+      resource_dir.join("resources/runtime"),
+    ] {
+      if looks_like_runtime(&candidate) {
+        return Some(candidate);
+      }
+    }
+  }
+  None
+}
+
+/// Ordre : `RESUME_GENERATOR_ROOT` (override) → runtime embarqué → project-root → chemin figé au build.
+/// Dès que le bundle DMG est présent, env / project-root sont **optionnels**.
+fn resolve_project_root(app: &AppHandle) -> Result<(PathBuf, &'static str), String> {
   if let Ok(from_env) = std::env::var("RESUME_GENERATOR_ROOT") {
     let trimmed = from_env.trim();
     if !trimmed.is_empty() {
-      return PathBuf::from(trimmed);
+      return Ok((PathBuf::from(trimmed), "env"));
     }
+  }
+
+  if let Some(bundled) = bundled_runtime_root(app) {
+    return Ok((bundled, "bundled"));
   }
 
   let config = project_root_config_path();
   if let Ok(contents) = fs::read_to_string(&config) {
     let trimmed = contents.trim();
     if !trimmed.is_empty() {
-      return PathBuf::from(trimmed);
+      return Ok((PathBuf::from(trimmed), "project-root-file"));
     }
   }
 
-  project_root_from_build()
+  let build_root = project_root_from_build();
+  if looks_like_runtime(&build_root) {
+    return Ok((build_root, "build-time"));
+  }
+
+  Err(format!(
+    "Aucun runtime Fil trouvé.\nAttendu : Contents/Resources/runtime (bundle DMG), ou RESUME_GENERATOR_ROOT, ou {}.\nJournal : {}",
+    config.display(),
+    log_path().display()
+  ))
 }
 
 fn resolve_node_modules(root: &Path) -> PathBuf {
-  let local = root.join("node_modules");
-  if local.is_dir() {
-    return local;
-  }
-  node_modules_from_build()
+  root.join("node_modules")
 }
 
-fn validate_project_root(root: &Path) -> Result<(), String> {
+fn bundled_node_bin(root: &Path) -> Option<PathBuf> {
+  let candidates = [root.join("bin/node"), root.join("node/bin/node")];
+  for candidate in candidates {
+    if candidate.is_file() {
+      return Some(candidate);
+    }
+  }
+  None
+}
+
+/// Priorité : Node embarqué → Homebrew / système → login shell.
+fn resolve_node_bin(root: &Path) -> Result<PathBuf, String> {
+  if let Some(bundled) = bundled_node_bin(root) {
+    return Ok(bundled);
+  }
+
+  let candidates = [
+    "/opt/homebrew/bin/node",
+    "/usr/local/bin/node",
+    "/usr/bin/node",
+  ];
+  for candidate in candidates {
+    let path = PathBuf::from(candidate);
+    if path.is_file() {
+      return Ok(path);
+    }
+  }
+
+  if let Ok(output) = Command::new("/bin/zsh")
+    .args(["-lc", "command -v node"])
+    .output()
+  {
+    if output.status.success() {
+      let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
+      if !text.is_empty() {
+        let path = PathBuf::from(&text);
+        if path.is_file() {
+          return Ok(path);
+        }
+      }
+    }
+  }
+
+  Err(format!(
+    "Node.js introuvable (ni binaire embarqué ni PATH Finder).\nJournal : {}",
+    log_path().display()
+  ))
+}
+
+fn validate_project_root(root: &Path, source: &str) -> Result<(), String> {
   let script = root.join("scripts/desktop-sidecar.js");
   let server = root.join("server/index.js");
   let dist = root.join("app/dist/index.html");
   let modules = root.join("node_modules");
-  let config = project_root_config_path();
   if !script.is_file() {
     return Err(format!(
-      "Sidecar introuvable : {}.\nLe .app a besoin du checkout local (pas encore embarqué).\n1. Clonez le dépôt et : npm ci && npm run app:build\n2. Écrivez le chemin absolu dans :\n   {}\n   (ou exportez RESUME_GENERATOR_ROOT)\n3. Relancez Fil.\nJournal : {}",
+      "Sidecar introuvable : {} (source={}).\nJournal : {}",
       script.display(),
-      config.display(),
+      source,
       log_path().display()
     ));
   }
@@ -166,14 +225,15 @@ fn validate_project_root(root: &Path) -> Result<(), String> {
   }
   if !dist.is_file() {
     return Err(format!(
-      "UI absente (app/dist). Depuis la racine du dépôt : npm run app:build\n({})",
-      dist.display()
+      "UI absente (app/dist) sous {}.\nPour un build local : npm run desktop:prepare",
+      root.display()
     ));
   }
   if !modules.is_dir() {
     return Err(format!(
-      "node_modules manquant sous {}. Lancez npm ci à la racine du dépôt.",
-      root.display()
+      "node_modules manquant sous {} (source={}).",
+      root.display(),
+      source
     ));
   }
   Ok(())
@@ -205,16 +265,21 @@ fn wait_for_health(url: &str, timeout: Duration) -> Result<(), String> {
     thread::sleep(Duration::from_millis(150));
   }
   Err(format!(
-    "Le sidecar Node n’a pas répondu sur {url}/api/health en {:?}.\nVérifiez Node, le checkout de build, et {}\nAstuce : curl -s http://{SIDECAR_HOST}:{SIDECAR_PORT}/api/health",
+    "Le sidecar Node n’a pas répondu sur {url}/api/health en {:?}.\nVoir {}\nAstuce : curl -s http://{SIDECAR_HOST}:{SIDECAR_PORT}/api/health",
     timeout,
     log_path().display()
   ))
 }
 
-fn child_env_path() -> String {
-  let extra = ["/opt/homebrew/bin", "/usr/local/bin"];
+fn child_env_path(runtime_bin: Option<&Path>) -> String {
+  let mut parts: Vec<String> = Vec::new();
+  if let Some(bin) = runtime_bin {
+    parts.push(bin.display().to_string());
+  }
+  for extra in ["/opt/homebrew/bin", "/usr/local/bin"] {
+    parts.push((*extra).to_string());
+  }
   let current = std::env::var("PATH").unwrap_or_default();
-  let mut parts: Vec<String> = extra.iter().map(|s| (*s).to_string()).collect();
   for piece in current.split(':') {
     if !piece.is_empty() && !parts.iter().any(|p| p == piece) {
       parts.push(piece.to_string());
@@ -223,40 +288,60 @@ fn child_env_path() -> String {
   parts.join(":")
 }
 
-fn spawn_sidecar() -> Result<Child, String> {
-  let project_root = resolve_project_root();
+fn spawn_sidecar(app: &AppHandle) -> Result<Child, String> {
+  let (project_root, source) = resolve_project_root(app)?;
   let node_modules = resolve_node_modules(&project_root);
   append_log(&format!(
-    "[tauri] démarrage sidecar root={} node_modules={} (config={})",
+    "[tauri] démarrage sidecar root={} source={} node_modules={}",
     project_root.display(),
-    node_modules.display(),
-    project_root_config_path().display()
+    source,
+    node_modules.display()
   ));
 
-  validate_project_root(&project_root)?;
-  let node_bin = resolve_node_bin()?;
+  validate_project_root(&project_root, source)?;
+  let node_bin = resolve_node_bin(&project_root)?;
   append_log(&format!("[tauri] node={}", node_bin.display()));
 
   let script = project_root.join("scripts/desktop-sidecar.js");
-  let mut child = Command::new(&node_bin)
+  let runtime_bin_dir = project_root.join("bin");
+  let playwright_browsers = project_root.join("ms-playwright");
+
+  let mut command = Command::new(&node_bin);
+  command
     .arg(&script)
     .current_dir(&project_root)
-    .env("PATH", child_env_path())
+    .env(
+      "PATH",
+      child_env_path(if runtime_bin_dir.is_dir() {
+        Some(runtime_bin_dir.as_path())
+      } else {
+        None
+      }),
+    )
     .env("PORT", SIDECAR_PORT.to_string())
     .env("HOST", SIDECAR_HOST)
     .env("RESUME_GENERATOR_ROOT", &project_root)
     .env("NODE_PATH", &node_modules)
+    .env("NODE_ENV", "production")
+    .env(
+      "AI_MODE",
+      std::env::var("AI_MODE").unwrap_or_else(|_| "local".into()),
+    )
     .stdin(Stdio::null())
     .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .map_err(|error| {
-      format!(
-        "Impossible de démarrer Node ({error}). Binaire : {}\nJournal : {}",
-        node_bin.display(),
-        log_path().display()
-      )
-    })?;
+    .stderr(Stdio::piped());
+
+  if playwright_browsers.is_dir() {
+    command.env("PLAYWRIGHT_BROWSERS_PATH", &playwright_browsers);
+  }
+
+  let mut child = command.spawn().map_err(|error| {
+    format!(
+      "Impossible de démarrer Node ({error}). Binaire : {}\nJournal : {}",
+      node_bin.display(),
+      log_path().display()
+    )
+  })?;
 
   if let Some(stdout) = child.stdout.take() {
     thread::spawn(move || {
@@ -276,12 +361,11 @@ fn spawn_sidecar() -> Result<Child, String> {
   }
 
   let url = format!("http://{SIDECAR_HOST}:{SIDECAR_PORT}");
-  if let Err(error) = wait_for_health(&url, Duration::from_secs(25)) {
+  if let Err(error) = wait_for_health(&url, Duration::from_secs(40)) {
     let _ = child.kill();
     let _ = child.wait();
     return Err(error);
   }
-  // Le process doit encore vivre après le healthcheck.
   match child.try_wait() {
     Ok(Some(status)) => {
       return Err(format!(
@@ -294,7 +378,7 @@ fn spawn_sidecar() -> Result<Child, String> {
       return Err(format!("Impossible de vérifier le process sidecar : {error}"));
     }
   }
-  append_log(&format!("[tauri] sidecar OK {url}"));
+  append_log(&format!("[tauri] sidecar OK {url} (source={source})"));
   Ok(child)
 }
 
@@ -329,14 +413,12 @@ h1{{font-size:1.35rem}}
 <pre>{escaped}</pre>
 <p><strong>Récupération rapide</strong></p>
 <ol>
-<li>Activity Monitor → quitter <em>Fil</em> et tout <em>node</em> lié.</li>
-<li><code>lsof -i :{SIDECAR_PORT}</code> puis tuer le PID fantôme si besoin.</li>
-<li>Vérifier Node&nbsp;: <code>/opt/homebrew/bin/node -v</code> ou <code>/usr/local/bin/node -v</code>.</li>
-<li>Préparer le checkout&nbsp;: <code>npm ci &amp;&amp; npm run app:build</code> puis écrire le chemin absolu du dépôt dans <code>~/Library/Application Support/com.jsperu.resume-generator/project-root</code>.</li>
-<li>Test&nbsp;: <code>curl -s http://127.0.0.1:{SIDECAR_PORT}/api/health</code> après relance.</li>
+<li>Moniteur d’activité → quitter <em>Fil</em> (et tout <em>node</em> lié).</li>
+<li>Relancer Fil (double-clic, ou clic droit → Ouvrir).</li>
+<li>Si besoin : réinstaller depuis le DMG (Node + serveur sont dans <code>Fil.app/Contents/Resources/runtime</code>).</li>
+<li>Journal&nbsp;: <code>{log}</code></li>
 </ol>
-<p>Journal&nbsp;: <code>{log}</code></p>
-<p>Le .app actuel n’embarque pas Node ni le checkout&nbsp;: DMG CI / release + Node système + chemin local (voir <code>docs/fil-macos-dmg.md</code>).</p>
+<p>Signature Developer ID : voir le chantier Gatekeeper (#61). Override optionnel (dev)&nbsp;: <code>RESUME_GENERATOR_ROOT</code>.</p>
 </body></html>"#
   );
   if let Ok(parsed) = Url::parse(&html) {
@@ -359,16 +441,15 @@ pub fn run() {
         )?;
       }
 
-      // En release : Rust démarre le sidecar Node puis charge la même origine API+UI.
       if !cfg!(debug_assertions) {
-        match spawn_sidecar() {
+        let handle = app.handle().clone();
+        match spawn_sidecar(&handle) {
           Ok(child) => {
             if let Ok(mut guard) = app.state::<SidecarState>().0.lock() {
               *guard = Some(child);
             }
             let url = format!("http://{SIDECAR_HOST}:{SIDECAR_PORT}");
             if let Some(window) = app.get_webview_window("main") {
-              // Ne naviguer que si /api/health répond encore (évite la page « connexion refusée »).
               if http_health_ok() {
                 if let Err(error) = navigate_main(&window, &url) {
                   show_sidecar_error(&window, &error);

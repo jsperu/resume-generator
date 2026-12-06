@@ -49,13 +49,13 @@ Sert l’interface construite et l’API sur http://127.0.0.1:8787.
 
 ```bash
 npm run tauri:dev    # développement
-npm run tauri:build  # .app / DMG
+npm run tauri:build  # .app / DMG (embarque Node + serveur)
 ```
 
-En release, le sidecar écoute sur **`http://127.0.0.1:18787`** et dépend encore d’un **checkout local** + Node système (le `.app` n’embarque pas Node). Chemin : `RESUME_GENERATOR_ROOT`, ou le fichier `~/Library/Application Support/com.jsperu.resume-generator/project-root`, sinon le chemin figé au `tauri build`.
+En release, le sidecar écoute sur **`http://127.0.0.1:18787`**. Le DMG embarque Node et le runtime sous `Contents/Resources/runtime` — **pas de checkout local requis**.
 
-- Récupération sidecar : [`docs/fil-desktop-sidecar.md`](docs/fil-desktop-sidecar.md)
-- **Télécharger un DMG de test** (Actions `desktop-macos` / draft release) : [`docs/fil-macos-dmg.md`](docs/fil-macos-dmg.md)
+- Sidecar / récupération : [`docs/fil-desktop-sidecar.md`](docs/fil-desktop-sidecar.md)
+- Télécharger un DMG de test : [`docs/fil-macos-dmg.md`](docs/fil-macos-dmg.md) (double-clic ou clic droit → Ouvrir ; signature via [#61](https://github.com/jsperu/resume-generator/pull/61))
 
 En release, un badge « Tauri x.y · sidecar » apparaît près du logo si l’app desktop (Rust) parle correctement à l’UI. Icônes Dock/DMG : `design/fil/logo/app-icon.png` (régénérer avec `npx tauri icon design/fil/logo/app-icon.png`).
 

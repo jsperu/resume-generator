@@ -7,7 +7,7 @@
     "frontendDist": "../app/dist",
     "devUrl": "http://127.0.0.1:5173",
     "beforeDevCommand": "npm run app",
-    "beforeBuildCommand": "npm run app:build"
+    "beforeBuildCommand": "npm run desktop:prepare"
   },
   "app": {
     "windows": [
@@ -29,6 +29,9 @@
   "bundle": {
     "active": true,
     "targets": ["dmg", "app"],
+    "resources": {
+      "resources/runtime": "runtime"
+    },
     "macOS": {
       "minimumSystemVersion": "13.0"
     },

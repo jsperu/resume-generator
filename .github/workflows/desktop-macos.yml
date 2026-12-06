@@ -69,6 +69,8 @@ jobs:
           console.log(`Tauri version → ${pkg.version}`);
           EOF
 
+      # desktop:prepare (beforeBuildCommand) embarque Node + serveur + Chromium dans Resources.
+      # Compatible avec #61 (Gatekeeper / codesign) : ne pas réécrire la collecte ici.
       - name: Build DMG / .app
         run: npm run tauri:build
 
@@ -120,9 +122,8 @@ jobs:
 
           Artefacts produits par le workflow **desktop-macos** (`workflow_dispatch`).
 
-          - Unsigned (Gatekeeper : clic droit → Ouvrir la première fois).
-          - Empilé sur le correctif sidecar **FIL-18** / PR associée quand ce workflow part de cette branche.
-          - Le `.app` n’embarque pas encore Node ni le checkout : après installation, pointez le dépôt local (voir `docs/fil-macos-dmg.md`).
+          - Première ouverture : double-clic ou clic droit → Ouvrir (signature / notarisation : PR #61).
+          - **Node + serveur Fil + Chromium Playwright sont embarqués** dans `Fil.app/Contents/Resources/runtime` — pas de checkout local ni `project-root` requis.
 
           Téléchargez le **`.dmg`** ci-dessous (ou `Fil.app.zip`).
           MD
