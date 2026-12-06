@@ -72,3 +72,7 @@ L’IA est **désactivée par défaut** (`unset` → `off`, y compris l’image 
 | `byok` | Multi-tenant (explicite) | Navigateur seulement ; jamais écrites sur le disque serveur |
 
 Coolify / Docker : voir [docs/docker.md](./docs/docker.md) et `.env.example`.
+
+## Contribuer
+
+Merge en squash. Titre de PR en Conventional Commits (sujet FR, minuscule) — les bumps semantic-release sont détaillés dans [AGENTS.md](./AGENTS.md).
