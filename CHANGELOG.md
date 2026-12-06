@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.17.0](https://github.com/jsperu/resume-generator/compare/v2.16.0...v2.17.0) (2026-12-06)
+
+### Features
+
+* ajouter le workflow desktop-macos sur main ([#58](https://github.com/jsperu/resume-generator/issues/58)) ([1e5f44f](https://github.com/jsperu/resume-generator/commit/1e5f44f0e84048a1debb1b49ee7cd41bd748f613))
+
 ## [2.16.0](https://github.com/jsperu/resume-generator/compare/v2.15.0...v2.16.0) (2026-12-05)
 
 ### Features
