@@ -1,5 +1,7 @@
-use std::io::{BufRead, BufReader};
+use std::fs::{self, OpenOptions};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::thread;
@@ -11,6 +13,7 @@ use url::Url;
 
 const SIDECAR_PORT: u16 = 18787;
 const SIDECAR_HOST: &str = "127.0.0.1";
+const LOG_DIR_NAME: &str = "com.jsperu.resume-generator";
 
 struct SidecarState(Mutex<Option<Child>>);
 
@@ -43,52 +46,179 @@ fn runtime_info(state: State<'_, SidecarState>) -> RuntimeInfo {
   }
 }
 
-fn wait_for_health(url: &str, timeout: Duration) -> Result<(), String> {
-  let start = Instant::now();
-  let health = format!("{url}/api/health");
-  while start.elapsed() < timeout {
-    if let Ok(stream) = TcpStream::connect((SIDECAR_HOST, SIDECAR_PORT)) {
-      drop(stream);
-      // Connexion TCP OK — une requête HTTP minimale via std n’est pas dispo ;
-      // on tente une seconde fois après un court délai pour laisser listen() finir.
-      thread::sleep(Duration::from_millis(80));
-      if TcpStream::connect((SIDECAR_HOST, SIDECAR_PORT)).is_ok() {
-        let _ = health;
-        return Ok(());
+fn log_path() -> PathBuf {
+  let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+  home.join("Library/Logs").join(LOG_DIR_NAME).join("sidecar.log")
+}
+
+fn append_log(line: &str) {
+  let path = log_path();
+  if let Some(parent) = path.parent() {
+    let _ = fs::create_dir_all(parent);
+  }
+  if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&path) {
+    let _ = writeln!(file, "{}", line);
+  }
+  eprintln!("{line}");
+}
+
+/// Finder/.app launches often lack Homebrew in PATH — look for Node explicitly.
+fn resolve_node_bin() -> Result<PathBuf, String> {
+  let candidates = [
+    "/opt/homebrew/bin/node",
+    "/usr/local/bin/node",
+    "/usr/bin/node",
+  ];
+  for candidate in candidates {
+    let path = PathBuf::from(candidate);
+    if path.is_file() {
+      return Ok(path);
+    }
+  }
+
+  // Login-shell `which` (nvm / asdf / fnm).
+  if let Ok(output) = Command::new("/bin/zsh")
+    .args(["-lc", "command -v node"])
+    .output()
+  {
+    if output.status.success() {
+      let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
+      if !text.is_empty() {
+        let path = PathBuf::from(&text);
+        if path.is_file() {
+          return Ok(path);
+        }
       }
     }
-    thread::sleep(Duration::from_millis(100));
   }
+
   Err(format!(
-    "Le sidecar Node n’a pas répondu sur {url} (Node.js est-il installé ?)."
+    "Node.js introuvable (PATH Finder trop minimal). Installez Node 18+ (Homebrew/nvm) puis relancez.\nJournal : {}",
+    log_path().display()
   ))
 }
 
-fn spawn_sidecar() -> Result<Child, String> {
-  let project_root = env!("RG_PROJECT_ROOT");
-  let node_modules = env!("RG_NODE_MODULES");
-  let script = format!("{project_root}/scripts/desktop-sidecar.js");
+fn project_root_from_build() -> PathBuf {
+  PathBuf::from(env!("RG_PROJECT_ROOT"))
+}
 
-  let mut child = Command::new("node")
+fn node_modules_from_build() -> PathBuf {
+  PathBuf::from(env!("RG_NODE_MODULES"))
+}
+
+fn validate_project_root(root: &Path) -> Result<(), String> {
+  let script = root.join("scripts/desktop-sidecar.js");
+  let server = root.join("server/index.js");
+  let dist = root.join("app/dist/index.html");
+  let modules = root.join("node_modules");
+  if !script.is_file() {
+    return Err(format!(
+      "Sidecar introuvable : {}.\nLe .app pointe vers le checkout utilisé au `tauri build` (chemin absolu). Si le dépôt a été déplacé ou nettoyé, reconstruisez : npm run tauri:build.\nJournal : {}",
+      script.display(),
+      log_path().display()
+    ));
+  }
+  if !server.is_file() {
+    return Err(format!("server/index.js manquant sous {}", root.display()));
+  }
+  if !dist.is_file() {
+    return Err(format!(
+      "UI absente (app/dist). Depuis la racine du dépôt : npm run app:build\n({})",
+      dist.display()
+    ));
+  }
+  if !modules.is_dir() {
+    return Err(format!(
+      "node_modules manquant sous {}. Lancez npm ci à la racine du dépôt.",
+      root.display()
+    ));
+  }
+  Ok(())
+}
+
+fn http_health_ok() -> bool {
+  let Ok(mut stream) = TcpStream::connect((SIDECAR_HOST, SIDECAR_PORT)) else {
+    return false;
+  };
+  let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+  let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+  let request = format!(
+    "GET /api/health HTTP/1.1\r\nHost: {SIDECAR_HOST}:{SIDECAR_PORT}\r\nConnection: close\r\n\r\n"
+  );
+  if stream.write_all(request.as_bytes()).is_err() {
+    return false;
+  }
+  let mut body = String::new();
+  let _ = stream.read_to_string(&mut body);
+  body.contains("200") && (body.contains("\"ok\":true") || body.contains("\"ok\": true"))
+}
+
+fn wait_for_health(url: &str, timeout: Duration) -> Result<(), String> {
+  let start = Instant::now();
+  while start.elapsed() < timeout {
+    if http_health_ok() {
+      return Ok(());
+    }
+    thread::sleep(Duration::from_millis(150));
+  }
+  Err(format!(
+    "Le sidecar Node n’a pas répondu sur {url}/api/health en {:?}.\nVérifiez Node, le checkout de build, et {}\nAstuce : curl -s http://{SIDECAR_HOST}:{SIDECAR_PORT}/api/health",
+    timeout,
+    log_path().display()
+  ))
+}
+
+fn child_env_path() -> String {
+  let extra = ["/opt/homebrew/bin", "/usr/local/bin"];
+  let current = std::env::var("PATH").unwrap_or_default();
+  let mut parts: Vec<String> = extra.iter().map(|s| (*s).to_string()).collect();
+  for piece in current.split(':') {
+    if !piece.is_empty() && !parts.iter().any(|p| p == piece) {
+      parts.push(piece.to_string());
+    }
+  }
+  parts.join(":")
+}
+
+fn spawn_sidecar() -> Result<Child, String> {
+  let project_root = project_root_from_build();
+  let node_modules = node_modules_from_build();
+  append_log(&format!(
+    "[tauri] démarrage sidecar root={} node_modules={}",
+    project_root.display(),
+    node_modules.display()
+  ));
+
+  validate_project_root(&project_root)?;
+  let node_bin = resolve_node_bin()?;
+  append_log(&format!("[tauri] node={}", node_bin.display()));
+
+  let script = project_root.join("scripts/desktop-sidecar.js");
+  let mut child = Command::new(&node_bin)
     .arg(&script)
-    .current_dir(project_root)
+    .current_dir(&project_root)
+    .env("PATH", child_env_path())
     .env("PORT", SIDECAR_PORT.to_string())
     .env("HOST", SIDECAR_HOST)
-    .env("RESUME_GENERATOR_ROOT", project_root)
-    .env("NODE_PATH", node_modules)
+    .env("RESUME_GENERATOR_ROOT", &project_root)
+    .env("NODE_PATH", &node_modules)
     .stdin(Stdio::null())
     .stdout(Stdio::piped())
     .stderr(Stdio::piped())
     .spawn()
     .map_err(|error| {
-      format!("Impossible de démarrer Node ({error}). Installez Node.js 18+ et réessayez.")
+      format!(
+        "Impossible de démarrer Node ({error}). Binaire : {}\nJournal : {}",
+        node_bin.display(),
+        log_path().display()
+      )
     })?;
 
   if let Some(stdout) = child.stdout.take() {
     thread::spawn(move || {
       let reader = BufReader::new(stdout);
       for line in reader.lines().flatten() {
-        eprintln!("[sidecar] {line}");
+        append_log(&format!("[sidecar] {line}"));
       }
     });
   }
@@ -96,13 +226,31 @@ fn spawn_sidecar() -> Result<Child, String> {
     thread::spawn(move || {
       let reader = BufReader::new(stderr);
       for line in reader.lines().flatten() {
-        eprintln!("[sidecar:err] {line}");
+        append_log(&format!("[sidecar:err] {line}"));
       }
     });
   }
 
   let url = format!("http://{SIDECAR_HOST}:{SIDECAR_PORT}");
-  wait_for_health(&url, Duration::from_secs(20))?;
+  if let Err(error) = wait_for_health(&url, Duration::from_secs(25)) {
+    let _ = child.kill();
+    let _ = child.wait();
+    return Err(error);
+  }
+  // Le process doit encore vivre après le healthcheck.
+  match child.try_wait() {
+    Ok(Some(status)) => {
+      return Err(format!(
+        "Le sidecar s’est arrêté juste après le démarrage (status {status}).\nVoir {}",
+        log_path().display()
+      ));
+    }
+    Ok(None) => {}
+    Err(error) => {
+      return Err(format!("Impossible de vérifier le process sidecar : {error}"));
+    }
+  }
+  append_log(&format!("[tauri] sidecar OK {url}"));
   Ok(child)
 }
 
@@ -113,6 +261,44 @@ fn navigate_main(window: &WebviewWindow, url: &str) -> Result<(), String> {
     .map_err(|error| format!("Navigation vers le sidecar: {error}"))?;
   let _ = window.show();
   Ok(())
+}
+
+fn show_sidecar_error(window: &WebviewWindow, error: &str) {
+  append_log(&format!("[tauri] sidecar: {error}"));
+  let escaped = error
+    .replace('&', "&amp;")
+    .replace('<', "&lt;")
+    .replace('>', "&gt;")
+    .replace('\n', "<br>");
+  let log = log_path().display().to_string();
+  let html = format!(
+    r#"data:text/html;charset=utf-8,
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Fil — sidecar</title>
+<style>
+body{{font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1.25rem;line-height:1.45;color:#1c1b22;background:#f5f0e6}}
+code,pre{{background:#ebe4d6;padding:.15rem .35rem;border-radius:4px;font-size:.9rem}}
+pre{{padding:.75rem;overflow:auto;white-space:pre-wrap}}
+h1{{font-size:1.35rem}}
+</style></head><body>
+<h1>Fil ne peut pas joindre le serveur local</h1>
+<p>L’app desktop démarre un sidecar Node sur <code>http://127.0.0.1:{SIDECAR_PORT}</code>. Échec&nbsp;:</p>
+<pre>{escaped}</pre>
+<p><strong>Récupération rapide</strong></p>
+<ol>
+<li>Activity Monitor → quitter <em>Fil</em> et tout <em>node</em> lié.</li>
+<li><code>lsof -i :{SIDECAR_PORT}</code> puis tuer le PID fantôme si besoin.</li>
+<li>Vérifier Node&nbsp;: <code>/opt/homebrew/bin/node -v</code> ou <code>/usr/local/bin/node -v</code>.</li>
+<li>Depuis le dépôt utilisé au build&nbsp;: <code>npm ci &amp;&amp; npm run app:build &amp;&amp; npm run tauri:build</code> puis réinstaller le .app.</li>
+<li>Test&nbsp;: <code>curl -s http://127.0.0.1:{SIDECAR_PORT}/api/health</code> après relance.</li>
+</ol>
+<p>Journal&nbsp;: <code>{log}</code></p>
+<p>Le .app actuel n’embarque pas Node ni le checkout&nbsp;: il dépend du chemin absolu figé à la compilation et de Node système (souvent absent du PATH Finder).</p>
+</body></html>"#
+  );
+  if let Ok(parsed) = Url::parse(&html) {
+    let _ = window.navigate(parsed);
+    let _ = window.show();
+  }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -138,14 +324,25 @@ pub fn run() {
             }
             let url = format!("http://{SIDECAR_HOST}:{SIDECAR_PORT}");
             if let Some(window) = app.get_webview_window("main") {
-              if let Err(error) = navigate_main(&window, &url) {
-                eprintln!("[tauri] {error}");
+              // Ne naviguer que si /api/health répond encore (évite la page « connexion refusée »).
+              if http_health_ok() {
+                if let Err(error) = navigate_main(&window, &url) {
+                  show_sidecar_error(&window, &error);
+                }
+              } else {
+                show_sidecar_error(
+                  &window,
+                  "Health OK puis perdu avant navigation — sidecar mort trop tôt.",
+                );
               }
             }
           }
           Err(error) => {
-            eprintln!("[tauri] sidecar: {error}");
-            // L’UI asset:// reste disponible ; l’aperçu API échouera sans sidecar.
+            if let Some(window) = app.get_webview_window("main") {
+              show_sidecar_error(&window, &error);
+            } else {
+              append_log(&format!("[tauri] sidecar: {error}"));
+            }
           }
         }
       }
