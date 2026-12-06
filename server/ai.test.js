@@ -6,15 +6,34 @@ const test = require('node:test');
 
 const settingsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'resume-ai-'));
 process.env.AI_SETTINGS_PATH = path.join(settingsDir, 'ai.json');
-for (const key of ['AI_PROVIDER', 'AI_API_KEY', 'AI_MODEL', 'AI_BASE_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'GEMINI_API_KEY', 'MISTRAL_API_KEY', 'OPENCODE_API_KEY']) {
+for (const key of ['AI_PROVIDER', 'AI_API_KEY', 'AI_MODEL', 'AI_BASE_URL', 'AI_MODE', 'AI_RATE_LIMIT_PER_MINUTE', 'AI_RATE_LIMIT_PER_DAY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'GEMINI_API_KEY', 'MISTRAL_API_KEY', 'OPENCODE_API_KEY']) {
   delete process.env[key];
 }
+process.env.AI_MODE = 'local';
 
 const { buildMessages } = require('./ai/prompt');
 const { improveSection } = require('./ai/improve');
 const { forbidsPersonalData } = require('./ai/config');
 const { redactForModel } = require('./ai/redact');
+const { resetRateLimits } = require('./ai/rate-limit');
 const { createServer } = require('./index');
+
+function withEnv(overrides, fn) {
+  const previous = {};
+  for (const key of Object.keys(overrides)) {
+    previous[key] = process.env[key];
+    if (overrides[key] === undefined) delete process.env[key];
+    else process.env[key] = overrides[key];
+  }
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => {
+      for (const key of Object.keys(overrides)) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
+    });
+}
 
 const job = {
   position: 'Example Role',
@@ -61,7 +80,7 @@ test('une consigne fournie à improveSection est transmise au modèle', async ()
     lang: 'fr',
     data: { tagline: 'Accroche exemple' },
     instruction: 'Raccourcis au maximum',
-    env: { AI_PROVIDER: 'ollama' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'ollama' },
     fetchImpl: async (_url, init) => {
       sent = JSON.parse(init.body).messages;
       return completion({
@@ -83,7 +102,7 @@ test('une relecture valide est acceptée, un chiffre ou un employeur nouveau est
     section: 'workItem',
     lang: 'en',
     data: job,
-    env: { AI_PROVIDER: 'ollama' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'ollama' },
     fetchImpl: async (_url, init) => {
       calls += 1;
       const messages = JSON.parse(init.body).messages;
@@ -114,7 +133,7 @@ test('une relecture valide est acceptée, un chiffre ou un employeur nouveau est
     section: 'workItem',
     lang: 'fr',
     data: job,
-    env: { AI_PROVIDER: 'ollama' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'ollama' },
     fetchImpl: async () => completion({
       analysis: { strengths: [], issues: [], atsGaps: [], missingMetrics: [] },
       proposal: {
@@ -130,7 +149,7 @@ test('une relecture valide est acceptée, un chiffre ou un employeur nouveau est
     section: 'work',
     lang: 'fr',
     data: [job, { ...job, name: 'Sample Ltd', position: 'Earlier Role', startDate: '2018-01' }],
-    env: { AI_PROVIDER: 'ollama' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'ollama' },
     fetchImpl: async () => completion({
       analysis: { strengths: [], issues: [], atsGaps: [], missingMetrics: [] },
       proposal: [
@@ -158,7 +177,7 @@ test('un profil sans la liste d’origine garde les profils du CV', async () => 
     section: 'profile',
     lang: 'fr',
     data: source,
-    env: { AI_PROVIDER: 'ollama' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'ollama' },
     fetchImpl: async () => completion({
       analysis: { strengths: ['Court'], issues: [], atsGaps: [], missingMetrics: [] },
       proposal: { ...source, profiles: [{ network: 'LinkedIn', url: 'https://example.com' }], summary: 'Texte court et clair.' },
@@ -175,7 +194,7 @@ test('les apartés du modèle ne restent pas dans les remarques', async () => {
     section: 'tagline',
     lang: 'fr',
     data: { tagline: 'Profil fictif' },
-    env: { AI_PROVIDER: 'ollama' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'ollama' },
     fetchImpl: async () => completion({
       analysis: {
         strengths: ['Formulation déjà claire.'],
@@ -199,7 +218,7 @@ test('un JSON illisible est retenté une fois', async () => {
     section: 'tagline',
     lang: 'fr',
     data: { tagline: 'Profil fictif' },
-    env: { AI_PROVIDER: 'ollama' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'ollama' },
     fetchImpl: async () => {
       calls += 1;
       if (calls === 1) {
@@ -222,7 +241,7 @@ test('Claude n’envoie ni temperature ni response_format', async () => {
     section: 'tagline',
     lang: 'fr',
     data: { tagline: 'Profil fictif' },
-    env: { AI_PROVIDER: 'claude', AI_API_KEY: 'sk-ant-test' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'claude', AI_API_KEY: 'sk-ant-test' },
     fetchImpl: async (_url, init) => {
       body = JSON.parse(init.body);
       return completion({
@@ -242,7 +261,7 @@ test('sans clé, le fournisseur qui en exige une n’appelle pas le modèle', as
     section: 'tagline',
     lang: 'en',
     data: { tagline: 'Hi' },
-    env: { AI_PROVIDER: 'groq' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'groq' },
     fetchImpl: async () => {
       throw new Error('ne doit pas être appelé');
     },
@@ -320,7 +339,7 @@ test('un modèle OpenCode gratuit masque les identifiants puis les rétablit', a
     lang: 'fr',
     data: { ...job, highlights: ['Jean Martin a livré le projet chez Fictional GmbH'] },
     identity: { name: 'Jean Martin', employers: ['Fictional GmbH'] },
-    env: { AI_PROVIDER: 'opencode', AI_API_KEY: 'oc-test', AI_MODEL: 'big-pickle' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'opencode', AI_API_KEY: 'oc-test', AI_MODEL: 'big-pickle' },
     fetchImpl: async (_url, init) => {
       const messages = JSON.parse(init.body).messages;
       seen = messages[1].content;
@@ -350,7 +369,7 @@ test('un solde insuffisant ne retente pas et n’est pas pris pour un modèle in
     section: 'tagline',
     lang: 'fr',
     data: { tagline: 'Profil fictif' },
-    env: { AI_PROVIDER: 'opencode', AI_API_KEY: 'oc-test', AI_MODEL: 'glm-5.3-flash' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'opencode', AI_API_KEY: 'oc-test', AI_MODEL: 'glm-5.3-flash' },
     fetchImpl: async () => {
       calls += 1;
       return {
@@ -372,7 +391,7 @@ test('Groq plafonne la réponse et coupe le raisonnement de Qwen', async () => {
     section: 'tagline',
     lang: 'fr',
     data: { tagline: 'Profil fictif' },
-    env: { AI_PROVIDER: 'groq', AI_API_KEY: 'gsk-test' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'groq', AI_API_KEY: 'gsk-test' },
     fetchImpl: async (_url, init) => {
       body = JSON.parse(init.body);
       return completion({
@@ -393,7 +412,7 @@ test('une limite par minute ne cite pas l’organisation et n’est pas retenté
     section: 'tagline',
     lang: 'fr',
     data: { tagline: 'Profil fictif' },
-    env: { AI_PROVIDER: 'groq', AI_API_KEY: 'gsk-test' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'groq', AI_API_KEY: 'gsk-test' },
     fetchImpl: async () => {
       calls += 1;
       return {
@@ -418,7 +437,7 @@ test('un 429 devient un quota, sans second essai', async () => {
     section: 'tagline',
     lang: 'fr',
     data: { tagline: 'Profil fictif' },
-    env: { AI_PROVIDER: 'groq', AI_API_KEY: 'gsk-test' },
+    env: { AI_MODE: 'local', AI_PROVIDER: 'groq', AI_API_KEY: 'gsk-test' },
     fetchImpl: async () => {
       calls += 1;
       return {
@@ -542,4 +561,224 @@ test('PUT /api/ai enregistre la clé sans la renvoyer, et le test de connexion l
     global.fetch = previous;
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('sans AI_MODE l’IA reste désactivée (défaut off)', async () => {
+  await withEnv({ AI_MODE: undefined }, async () => {
+    const server = createServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const status = await (await fetch(`http://127.0.0.1:${port}/api/ai`)).json();
+      assert.equal(status.enabled, false);
+      assert.equal(status.mode, 'off');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test('AI_MODE=off masque l’IA et bloque improve / test / PUT', async () => {
+  await withEnv({ AI_MODE: 'off' }, async () => {
+    const server = createServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const status = await (await fetch(`http://127.0.0.1:${port}/api/ai`)).json();
+      assert.equal(status.enabled, false);
+      assert.equal(status.mode, 'off');
+      assert.equal(status.ready, false);
+
+      const improve = await fetch(`http://127.0.0.1:${port}/api/improve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section: 'tagline', lang: 'fr', data: { tagline: 'x' } }),
+      });
+      assert.equal(improve.status, 404);
+      assert.equal((await improve.json()).code, 'ai-disabled');
+
+      const tested = await fetch(`http://127.0.0.1:${port}/api/ai/test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'groq', apiKey: 'gsk-x' }),
+      });
+      assert.equal(tested.status, 404);
+
+      const put = await fetch(`http://127.0.0.1:${port}/api/ai`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'groq', apiKey: 'gsk-x' }),
+      });
+      assert.equal(put.status, 404);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test('AI_MODE=byok refuse d’écrire la clé sur le disque partagé et isole les requêtes', async () => {
+  const settingsPath = process.env.AI_SETTINGS_PATH;
+  const before = fs.existsSync(settingsPath) ? fs.readFileSync(settingsPath, 'utf8') : null;
+  await withEnv({ AI_MODE: 'byok', AI_PROVIDER: undefined, AI_API_KEY: undefined }, async () => {
+    const previous = global.fetch;
+    let seenAuth = '';
+    global.fetch = async (url, init) => {
+      const href = String(url);
+      if (href.includes('/chat/completions')) {
+        seenAuth = init.headers.Authorization || '';
+        return completion({
+          analysis: { strengths: ['ok'], issues: [], atsGaps: [], missingMetrics: [] },
+          proposal: { tagline: 'Profil fictif clarifié' },
+        });
+      }
+      return previous(url, init);
+    };
+    const server = createServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const put = await fetch(`http://127.0.0.1:${port}/api/ai`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'groq', apiKey: 'gsk-byok-never-disk', model: 'llama-3.3-70b-versatile' }),
+      });
+      assert.equal(put.status, 403);
+      assert.equal((await put.json()).code, 'persist-disabled');
+      assert.equal(fs.existsSync(settingsPath) ? fs.readFileSync(settingsPath, 'utf8') : null, before);
+      if (fs.existsSync(settingsPath)) {
+        assert.equal(fs.readFileSync(settingsPath, 'utf8').includes('gsk-byok-never-disk'), false);
+      }
+
+      const status = await (await fetch(`http://127.0.0.1:${port}/api/ai`)).json();
+      assert.equal(status.mode, 'byok');
+      assert.equal(status.enabled, true);
+      assert.equal(status.canPersist, false);
+      assert.equal(status.acceptsClientKey, true);
+      assert.deepEqual(status.saved, {});
+
+      const improve = await fetch(`http://127.0.0.1:${port}/api/improve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-AI-Api-Key': 'gsk-byok-never-disk',
+        },
+        body: JSON.stringify({
+          section: 'tagline',
+          lang: 'fr',
+          data: { tagline: 'Profil fictif' },
+          provider: 'groq',
+          model: 'llama-3.3-70b-versatile',
+        }),
+      });
+      const body = await improve.json();
+      assert.equal(improve.status, 200);
+      assert.equal(body.proposal.tagline, 'Profil fictif clarifié');
+      assert.match(seenAuth, /gsk-byok-never-disk/);
+      if (fs.existsSync(settingsPath)) {
+        assert.equal(fs.readFileSync(settingsPath, 'utf8').includes('gsk-byok-never-disk'), false);
+      }
+    } finally {
+      global.fetch = previous;
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test('AI_MODE=operator utilise la clé serveur et ignore la clé client', async () => {
+  await withEnv({
+    AI_MODE: 'operator',
+    AI_PROVIDER: 'groq',
+    AI_API_KEY: 'gsk-operator-secret',
+    AI_RATE_LIMIT_PER_MINUTE: '100',
+    AI_RATE_LIMIT_PER_DAY: '1000',
+  }, async () => {
+    const previous = global.fetch;
+    let seenAuth = '';
+    global.fetch = async (url, init) => {
+      if (String(url).includes('/chat/completions')) {
+        seenAuth = init.headers.Authorization || '';
+        return completion({
+          analysis: { strengths: ['ok'], issues: [], atsGaps: [], missingMetrics: [] },
+          proposal: { tagline: 'Profil fictif clarifié' },
+        });
+      }
+      return previous(url, init);
+    };
+    const server = createServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const status = await (await fetch(`http://127.0.0.1:${port}/api/ai`)).json();
+      assert.equal(status.mode, 'operator');
+      assert.equal(status.ready, true);
+      assert.equal(status.canPersist, false);
+      assert.equal(status.acceptsClientKey, false);
+
+      const put = await fetch(`http://127.0.0.1:${port}/api/ai`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'openai', apiKey: 'sk-client' }),
+      });
+      assert.equal(put.status, 403);
+
+      const improve = await fetch(`http://127.0.0.1:${port}/api/improve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-AI-Api-Key': 'sk-should-be-ignored' },
+        body: JSON.stringify({
+          section: 'tagline',
+          lang: 'fr',
+          data: { tagline: 'Profil fictif' },
+          apiKey: 'sk-should-be-ignored',
+          provider: 'openai',
+        }),
+      });
+      assert.equal(improve.status, 200);
+      assert.match(seenAuth, /gsk-operator-secret/);
+      assert.equal(seenAuth.includes('sk-should-be-ignored'), false);
+    } finally {
+      global.fetch = previous;
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test('POST /api/improve applique un rate-limit par IP', async () => {
+  resetRateLimits();
+  await withEnv({
+    AI_MODE: 'operator',
+    AI_PROVIDER: 'groq',
+    AI_API_KEY: 'gsk-operator-secret',
+    AI_RATE_LIMIT_PER_MINUTE: '2',
+    AI_RATE_LIMIT_PER_DAY: '10',
+  }, async () => {
+    const previous = global.fetch;
+    global.fetch = async (url, init) => {
+      if (String(url).includes('/chat/completions')) {
+        return completion({
+          analysis: { strengths: ['ok'], issues: [], atsGaps: [], missingMetrics: [] },
+          proposal: { tagline: 'Profil fictif clarifié' },
+        });
+      }
+      return previous(url, init);
+    };
+    const server = createServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const payload = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section: 'tagline', lang: 'fr', data: { tagline: 'Profil fictif' } }),
+      };
+      assert.equal((await fetch(`http://127.0.0.1:${port}/api/improve`, payload)).status, 200);
+      assert.equal((await fetch(`http://127.0.0.1:${port}/api/improve`, payload)).status, 200);
+      const limited = await fetch(`http://127.0.0.1:${port}/api/improve`, payload);
+      assert.equal(limited.status, 429);
+      assert.equal((await limited.json()).code, 'rate-limit');
+    } finally {
+      global.fetch = previous;
+      resetRateLimits();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
 });

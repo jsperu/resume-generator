@@ -16,18 +16,24 @@ async function probeOllama(config, fetchImpl = global.fetch) {
 }
 
 function draftConfig({ provider, apiKey, model, env = process.env }) {
-  const stored = env === process.env ? readSettings(env) : null;
+  const { allowsDiskSettings, resolveAiMode, usesOperatorKeyOnly } = require('./mode');
+  const mode = resolveAiMode(env);
+  if (usesOperatorKeyOnly(mode)) {
+    return resolveConfig(env);
+  }
+  if (mode === 'byok') {
+    return resolveConfig(env, { provider, apiKey, model });
+  }
+  const stored = allowsDiskSettings(mode) && env === process.env ? readSettings(env) : null;
   const providerId = String(provider || stored?.provider || env.AI_PROVIDER || 'ollama').trim().toLowerCase();
   const typed = String(apiKey || '').trim();
   const entry = readKeyMap(stored)[providerId];
   const storedKey = entry ? entry.apiKey : '';
-  const merged = {
-    ...env,
-    AI_PROVIDER: providerId,
-    AI_MODEL: String(model || entry?.model || '').trim(),
-  };
-  if (typed || storedKey) merged.AI_API_KEY = typed || storedKey;
-  return resolveConfig(merged);
+  return resolveConfig(env, {
+    provider: providerId,
+    apiKey: typed || storedKey,
+    model: String(model || entry?.model || '').trim(),
+  });
 }
 
 async function testConnection({
@@ -37,6 +43,10 @@ async function testConnection({
   env = process.env,
   fetchImpl = global.fetch,
 }) {
+  const { isAiEnabled, resolveAiMode } = require('./mode');
+  if (!isAiEnabled(resolveAiMode(env))) {
+    return { ok: false, code: 'ai-disabled', error: 'IA désactivée.' };
+  }
   const config = draftConfig({ provider, apiKey, model, env });
   if (!config.ok) return config;
 

@@ -1,5 +1,53 @@
 # Changelog
 
+## [2.17.0](https://github.com/jsperu/resume-generator/compare/v2.16.0...v2.17.0) (2026-12-06)
+
+### Features
+
+* ajouter le workflow desktop-macos sur main ([#58](https://github.com/jsperu/resume-generator/issues/58)) ([1e5f44f](https://github.com/jsperu/resume-generator/commit/1e5f44f0e84048a1debb1b49ee7cd41bd748f613))
+
+## [2.16.0](https://github.com/jsperu/resume-generator/compare/v2.15.0...v2.16.0) (2026-12-05)
+
+### Features
+
+* pointer le cta télécharger vers le dmg ([#57](https://github.com/jsperu/resume-generator/issues/57)) ([3902fc7](https://github.com/jsperu/resume-generator/commit/3902fc708f3f29218839451b234397f6f1e5ded4)), closes [#51](https://github.com/jsperu/resume-generator/issues/51) [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4)
+
+## [2.15.0](https://github.com/jsperu/resume-generator/compare/v2.14.0...v2.15.0) (2026-12-05)
+
+### Features
+
+* ajouter docs et changelog on-site ([#52](https://github.com/jsperu/resume-generator/issues/52)) ([1bc950f](https://github.com/jsperu/resume-generator/commit/1bc950f055c238c1615bf404469dc84547a6811c))
+
+## [2.14.0](https://github.com/jsperu/resume-generator/compare/v2.13.0...v2.14.0) (2026-12-05)
+
+### Features
+
+* landing marketing Fil (FIL-15) ([#51](https://github.com/jsperu/resume-generator/issues/51)) ([5c650a3](https://github.com/jsperu/resume-generator/commit/5c650a3dd1ff1766042b9782eed27f6d4cbb0dfe)), closes [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4) [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4) [#57](https://github.com/jsperu/resume-generator/issues/57) [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4) [#fbf8f4](https://github.com/jsperu/resume-generator/issues/fbf8f4) [#F2F2F4](https://github.com/jsperu/resume-generator/issues/F2F2F4)
+
+## [2.13.0](https://github.com/jsperu/resume-generator/compare/v2.12.1...v2.13.0) (2026-12-05)
+
+### Features
+
+* sécuriser l’IA multi-tenant avec AI_MODE (FIL-14 / W3) ([#50](https://github.com/jsperu/resume-generator/issues/50)) ([ebb5a86](https://github.com/jsperu/resume-generator/commit/ebb5a860fc519cbafc5804f51d7fa6c062ce57ca))
+
+## [2.12.1](https://github.com/jsperu/resume-generator/compare/v2.12.0...v2.12.1) (2026-12-05)
+
+### Bug Fixes
+
+* inclure design tokens dans le build docker ([#59](https://github.com/jsperu/resume-generator/issues/59)) ([22e18ac](https://github.com/jsperu/resume-generator/commit/22e18ac906226c5eac4ad31ec5a28c88d35684d1))
+
+## [2.12.0](https://github.com/jsperu/resume-generator/compare/v2.11.0...v2.12.0) (2026-12-05)
+
+### Features
+
+* dockerfile multi-stage pour self-host docker (fil-12) ([#47](https://github.com/jsperu/resume-generator/issues/47)) ([ffdc1e6](https://github.com/jsperu/resume-generator/commit/ffdc1e6c9e4217ea3c868f602cb3741e78bd72bd))
+
+## [2.11.0](https://github.com/jsperu/resume-generator/compare/v2.10.0...v2.11.0) (2026-12-05)
+
+### Features
+
+* hardening serveur public (HOST, headers, PDF, health) ([#46](https://github.com/jsperu/resume-generator/issues/46)) ([3cac3c9](https://github.com/jsperu/resume-generator/commit/3cac3c9956e83f90ceaa09bf1b1d2e8440cbdd93))
+
 ## [2.10.0](https://github.com/jsperu/resume-generator/compare/v2.9.0...v2.10.0) (2026-11-22)
 
 ### Features

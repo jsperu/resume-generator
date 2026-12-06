@@ -19,7 +19,7 @@ async function openFileSub(page: Page, item: string, fileLabel = 'Fichier') {
 test('édite l’exemple, refuse un JSON invalide et relit une section', async ({ page }) => {
   await page.route('**/api/ai', async (route) => {
     await route.fulfill({
-      json: { ready: true, provider: 'ollama', code: null },
+      json: { enabled: true, mode: 'local', ready: true, provider: 'ollama', code: null },
     })
   })
   let lastInstruction: unknown
@@ -43,7 +43,7 @@ test('édite l’exemple, refuse un JSON invalide et relit une section', async (
   })
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
+  await page.goto('/app')
 
   const frame = page.frameLocator('iframe[title="Aperçu du CV"]')
   await expect(frame.getByRole('heading', { level: 1, name: 'Alex Fictive' })).toBeVisible()
@@ -229,7 +229,7 @@ test('la consigne optionnelle est envoyée à /api/improve', async ({ page }) =>
   let received: unknown
   await page.route('**/api/ai', async (route) => {
     await route.fulfill({
-      json: { ready: true, provider: 'ollama', code: null },
+      json: { enabled: true, mode: 'local', ready: true, provider: 'ollama', code: null },
     })
   })
   await page.route('**/api/improve', async (route) => {
@@ -244,7 +244,7 @@ test('la consigne optionnelle est envoyée à /api/improve', async ({ page }) =>
   })
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
+  await page.goto('/app')
 
   await page.getByRole('button', { name: 'Accroche', exact: true }).click()
   await page.getByRole('button', { name: /consigne/i }).click()

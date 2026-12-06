@@ -6,6 +6,7 @@ const { buildHtml, buildMarkdown, buildPdf, buildPreview } = require('./preview'
 const root = path.join(__dirname, '..');
 const examplePath = path.join(root, 'examples', 'cv.example.json');
 const distDir = path.join(root, 'app', 'dist');
+const { version: packageVersion } = require('../package.json');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -21,6 +22,74 @@ const MIME = {
   '.map': 'application/json; charset=utf-8',
 };
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-DNS-Prefetch-Control': 'off',
+};
+
+let pdfActive = 0;
+
+function applySecurityHeaders(res) {
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    res.setHeader(key, value);
+  }
+}
+
+function pdfConcurrencyLimit(env = process.env) {
+  const raw = Number(env.PDF_MAX_CONCURRENT ?? 2);
+  if (!Number.isFinite(raw) || raw < 1) return 2;
+  return Math.min(Math.floor(raw), 32);
+}
+
+function resolveListenHost(env = process.env) {
+  const configured = env.HOST != null ? String(env.HOST).trim() : '';
+  if (configured) return configured;
+  // Défaut loopback : Tauri sidecar, npm run app, usage local.
+  // Docker / reverse-proxy : fixer HOST=0.0.0.0 explicitement (voir Dockerfile).
+  // Ne pas déduire 0.0.0.0 de NODE_ENV=production : ça casse le desktop macOS
+  // (pare-feu / permissions réseau sur un bind toutes interfaces).
+  return '127.0.0.1';
+}
+
+function resolveListenPort(env = process.env) {
+  const port = Number(env.PORT || 8787);
+  return Number.isFinite(port) && port > 0 ? port : 8787;
+}
+
+function healthPayload() {
+  return {
+    ok: true,
+    service: 'resume-generator',
+    version: packageVersion,
+    uptime: Math.floor(process.uptime()),
+    node: process.version,
+    pdf: {
+      active: pdfActive,
+      limit: pdfConcurrencyLimit(),
+    },
+  };
+}
+
+async function withPdfSlot(fn) {
+  const limit = pdfConcurrencyLimit();
+  if (pdfActive >= limit) {
+    throw Object.assign(new Error('Trop de générations PDF en cours. Réessayez plus tard.'), {
+      status: 503,
+      code: 'pdf-busy',
+      retryAfter: 5,
+    });
+  }
+  pdfActive += 1;
+  try {
+    return await fn();
+  } finally {
+    pdfActive -= 1;
+  }
+}
+
 function sendFile(res, body, type, filename) {
   const payload = Buffer.from(body);
   res.writeHead(200, {
@@ -34,11 +103,15 @@ function sendFile(res, body, type, filename) {
 
 function sendJson(res, status, body) {
   const payload = JSON.stringify(body);
-  res.writeHead(status, {
+  const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(payload),
     'Cache-Control': 'no-store',
-  });
+  };
+  if (status === 503 && Number.isFinite(body.retryAfter)) {
+    headers['Retry-After'] = String(body.retryAfter);
+  }
+  res.writeHead(status, headers);
   res.end(payload);
 }
 
@@ -128,11 +201,11 @@ function serveStatic(requestPath, res) {
   sendJson(res, 404, { error: 'Introuvable.' });
 }
 
-async function handle(req, res) {
+async function handle(req, res, options = {}) {
   const url = new URL(req.url || '/', 'http://127.0.0.1');
 
   if (req.method === 'GET' && url.pathname === '/api/health') {
-    sendJson(res, 200, { ok: true });
+    sendJson(res, 200, healthPayload());
     return;
   }
 
@@ -148,11 +221,18 @@ async function handle(req, res) {
   }
 
   if (req.method === 'PUT' && url.pathname === '/api/ai') {
+    const { isAiEnabled, resolveAiMode } = require('./ai/mode');
+    const mode = resolveAiMode();
+    if (!isAiEnabled(mode)) {
+      sendJson(res, 404, { error: 'IA désactivée.', code: 'ai-disabled', mode });
+      return;
+    }
     const body = await readBody(req);
     const { saveUserSettings } = require('./ai/settings');
     const saved = saveUserSettings(body);
     if (!saved.ok) {
-      sendJson(res, 400, { error: saved.error, code: saved.code });
+      const status = saved.code === 'persist-disabled' ? 403 : 400;
+      sendJson(res, status, { error: saved.error, code: saved.code, mode });
       return;
     }
     const { describeAi } = require('./ai/status');
@@ -161,11 +241,18 @@ async function handle(req, res) {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/ai/test') {
+    const { isAiEnabled, resolveAiMode } = require('./ai/mode');
+    const mode = resolveAiMode();
+    if (!isAiEnabled(mode)) {
+      sendJson(res, 404, { error: 'IA désactivée.', code: 'ai-disabled', mode });
+      return;
+    }
     const body = await readBody(req);
+    const headerKey = typeof req.headers['x-ai-api-key'] === 'string' ? req.headers['x-ai-api-key'] : '';
     const { testConnection } = require('./ai/probe');
     const result = await testConnection({
       provider: body.provider,
-      apiKey: body.apiKey,
+      apiKey: body.apiKey || headerKey,
       model: body.model,
     });
     sendJson(res, 200, {
@@ -177,7 +264,24 @@ async function handle(req, res) {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/improve') {
+    const { isAiEnabled, resolveAiMode } = require('./ai/mode');
+    const mode = resolveAiMode();
+    if (!isAiEnabled(mode)) {
+      sendJson(res, 404, { error: 'IA désactivée.', code: 'ai-disabled', mode });
+      return;
+    }
+    const { checkImproveRateLimit } = require('./ai/rate-limit');
+    const limited = checkImproveRateLimit(req);
+    if (!limited.ok) {
+      sendJson(res, 429, {
+        error: limited.error,
+        code: limited.code,
+        retryAfter: limited.retryAfter,
+      });
+      return;
+    }
     const body = await readBody(req);
+    const headerKey = typeof req.headers['x-ai-api-key'] === 'string' ? req.headers['x-ai-api-key'] : '';
     const { improveSection } = require('./ai/improve');
     const result = await improveSection({
       section: body.section,
@@ -185,15 +289,20 @@ async function handle(req, res) {
       lang: body.lang === 'en' ? 'en' : 'fr',
       instruction: typeof body.instruction === 'string' ? body.instruction : undefined,
       identity: body.identity && typeof body.identity === 'object' ? body.identity : undefined,
+      provider: typeof body.provider === 'string' ? body.provider : undefined,
+      apiKey: typeof body.apiKey === 'string' ? body.apiKey : headerKey || undefined,
+      model: typeof body.model === 'string' ? body.model : undefined,
     });
     if (!result.ok) {
-      const status = result.code === 'missing-key' || result.code === 'unknown-provider' || result.code === 'ollama-offline'
+      const status = result.code === 'ai-disabled'
+        ? 404
+        : result.code === 'missing-key' || result.code === 'unknown-provider' || result.code === 'ollama-offline'
         ? 503
         : result.code === 'bad-request'
           ? 400
           : result.code === 'invalid-output'
             ? 422
-            : result.code === 'quota' || result.code === 'rate-minute'
+            : result.code === 'quota' || result.code === 'rate-minute' || result.code === 'rate-limit'
               ? 429
               : result.code === 'funds'
                 ? 402
@@ -259,7 +368,8 @@ async function handle(req, res) {
         sendFile(res, buildMarkdown(body.data, body.lang), 'text/markdown; charset=utf-8', 'cv.md');
         return;
       }
-      const pdf = await buildPdf(body.data, body.lang, body.accent, body.theme);
+      const runPdf = typeof options.buildPdf === 'function' ? options.buildPdf : buildPdf;
+      const pdf = await withPdfSlot(() => runPdf(body.data, body.lang, body.accent, body.theme));
       res.writeHead(200, {
         'Content-Type': 'application/pdf',
         'Content-Disposition': 'attachment; filename="cv.pdf"',
@@ -268,7 +378,12 @@ async function handle(req, res) {
       });
       res.end(pdf);
     } catch (error) {
-      sendJson(res, error.errors ? 422 : 500, { error: error.message, errors: error.errors });
+      sendJson(res, error.status || (error.errors ? 422 : 500), {
+        error: error.message,
+        errors: error.errors,
+        ...(error.code ? { code: error.code } : {}),
+        ...(Number.isFinite(error.retryAfter) ? { retryAfter: error.retryAfter } : {}),
+      });
     }
     return;
   }
@@ -281,12 +396,17 @@ async function handle(req, res) {
   sendJson(res, 405, { error: 'Méthode non prise en charge.' });
 }
 
-function createServer() {
+function createServer(options = {}) {
   return http.createServer((req, res) => {
-    handle(req, res).catch((error) => {
+    applySecurityHeaders(res);
+    handle(req, res, options).catch((error) => {
       if (res.headersSent) return;
       const status = error.status || 500;
-      sendJson(res, status, { error: error.message || 'Erreur interne.' });
+      sendJson(res, status, {
+        error: error.message || 'Erreur interne.',
+        ...(error.code ? { code: error.code } : {}),
+        ...(Number.isFinite(error.retryAfter) ? { retryAfter: error.retryAfter } : {}),
+      });
     });
   });
 }
@@ -310,10 +430,18 @@ function loadEnvFile() {
 
 if (require.main === module) {
   loadEnvFile();
-  const port = Number(process.env.PORT || 8787);
-  createServer().listen(port, '127.0.0.1', () => {
-    console.log(`resume-generator  http://127.0.0.1:${port}`);
+  const port = resolveListenPort();
+  const host = resolveListenHost();
+  createServer().listen(port, host, () => {
+    const displayHost = host === '0.0.0.0' ? '127.0.0.1' : host;
+    console.log(`resume-generator  http://${displayHost}:${port} (listen ${host})`);
   });
 }
 
-module.exports = { createServer };
+module.exports = {
+  createServer,
+  resolveListenHost,
+  resolveListenPort,
+  pdfConcurrencyLimit,
+  SECURITY_HEADERS,
+};
