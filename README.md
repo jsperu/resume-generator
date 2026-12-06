@@ -52,11 +52,12 @@ npm run tauri:dev    # développement
 npm run tauri:build  # .app / DMG
 ```
 
-En release, le sidecar écoute sur **`http://127.0.0.1:18787`** et dépend encore du **checkout utilisé au build** + Node système (le `.app` n’embarque pas Node). Si la fenêtre affiche « 127.0.0.1 n’autorise pas la connexion », voir [`docs/fil-desktop-sidecar.md`](docs/fil-desktop-sidecar.md) (récupération, logs, rebuild).
+En release, le sidecar écoute sur **`http://127.0.0.1:18787`** et dépend encore d’un **checkout local** + Node système (le `.app` n’embarque pas Node). Chemin : `RESUME_GENERATOR_ROOT`, ou le fichier `~/Library/Application Support/com.jsperu.resume-generator/project-root`, sinon le chemin figé au `tauri build`.
+
+- Récupération sidecar : [`docs/fil-desktop-sidecar.md`](docs/fil-desktop-sidecar.md)
+- **Télécharger un DMG de test** (Actions `desktop-macos` / draft release) : [`docs/fil-macos-dmg.md`](docs/fil-macos-dmg.md)
 
 En release, un badge « Tauri x.y · sidecar » apparaît près du logo si l’app desktop (Rust) parle correctement à l’UI. Icônes Dock/DMG : `design/fil/logo/app-icon.png` (régénérer avec `npx tauri icon design/fil/logo/app-icon.png`).
-
-DMG de test (Actions / draft release) : voir [`docs/fil-macos-dmg.md`](docs/fil-macos-dmg.md).
 
 ## CLI (PDF)
 

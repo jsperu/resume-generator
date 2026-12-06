@@ -44,19 +44,25 @@ lsof -i :18787
 # Intel Homebrew :
 /usr/local/bin/node -v
 
-# 4. Relancer UNE fois depuis un shell (PATH correct)
+# 4. Pointer le checkout (obligatoire pour un DMG CI / chemin différent du build)
+mkdir -p "$HOME/Library/Application Support/com.jsperu.resume-generator"
+echo "/chemin/absolu/vers/resume-generator" > \
+  "$HOME/Library/Application Support/com.jsperu.resume-generator/project-root"
+# (alternative : export RESUME_GENERATOR_ROOT=... avant un lancement Terminal)
+
+# 5. Relancer
 open -a Fil
-# ou chemin complet vers Fil.app
 sleep 2
 curl -s http://127.0.0.1:18787/api/health
 
-# 5. Si health échoue : reconstruire depuis le dépôt actuel
+# 6. Si health échoue : préparer / reconstruire depuis le dépôt
 cd /chemin/vers/resume-generator
 npm ci
 npm run app:build
-npm run tauri:build
-# réinstaller le .app / DMG généré sous src-tauri/target/release/bundle/
+# optionnel : npm run tauri:build puis réinstaller le DMG local
 ```
+
+Téléchargement DMG (Actions / draft release) : [`fil-macos-dmg.md`](fil-macos-dmg.md).
 
 Usage quotidien sans piège PATH : `npm run tauri:dev` (ne dépend pas du sidecar release).
 
@@ -68,4 +74,4 @@ Usage quotidien sans piège PATH : `npm run tauri:dev` (ne dépend pas du sideca
 - Journal fichier sous `Library/Logs/...`.
 - Page d’erreur dans la fenêtre au lieu d’un « connexion refusée » silencieux.
 
-Limite restante : le `.app` dépend encore du checkout de build + Node système jusqu’à un vrai embarquement des resources / runtime.
+Limite restante : le `.app` dépend encore d’un checkout local + Node système jusqu’à un vrai embarquement des resources / runtime. Un DMG CI peut surcharger le chemin via `project-root` / `RESUME_GENERATOR_ROOT` (FIL-19).
