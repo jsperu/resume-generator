@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.18.0](https://github.com/jsperu/resume-generator/compare/v2.17.1...v2.18.0) (2026-12-06)
+
+### Features
+
+* publier le dmg macos en asset de release ([#55](https://github.com/jsperu/resume-generator/issues/55)) ([46f4884](https://github.com/jsperu/resume-generator/commit/46f4884953dfa25b7755d8b592d8488043451075)), closes [#54](https://github.com/jsperu/resume-generator/issues/54)
+
 ## [2.17.1](https://github.com/jsperu/resume-generator/compare/v2.17.0...v2.17.1) (2026-12-06)
 
 ### Bug Fixes
