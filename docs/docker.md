@@ -52,3 +52,12 @@ In `byok`, never set a shared `AI_API_KEY` on the server: keys stay in the visit
 ## Health
 
 `GET /api/health` — JSON with `ok`, `version`, `uptime`, `node`, and PDF slot info.
+
+## Optional CD
+
+`.github/workflows/cd-coolify.yml` on tag `v*` / `workflow_dispatch`:
+
+1. Calls `COOLIFY_WEBHOOK_URL` (repo secret) with GET to force a rebuild on your Docker host. Missing secret → skip.
+2. Optionally builds/pushes GHCR if repository variable `PUBLISH_GHCR=true` (off by default).
+
+Point your host’s deploy webhook at that secret; native auto-deploy on `main` is enough without the workflow.
